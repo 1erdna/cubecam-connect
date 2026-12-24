@@ -25,3 +25,10 @@ No third-party dependency or its code was modified as part of Studio v3.
 Third-party names, trademarks, and licenses remain those of their respective
 owners. This notice does not assign a license to the user's original project;
 the project's overall license remains for its owner to choose.
+
+The phone pairing QR code is generated locally using **QRCode for JavaScript**
+by Kazuhiko Arase (MIT), from the encoder bundled with qrcode-terminal 0.12.0
+(Apache 2.0). The copied encoder was adapted into a browser module.
+Source: https://github.com/gtanner/qrcode-terminal/tree/v0.12.0/vendor/QRCode
+See [encoder license](vendor/qr-code-LICENSE.txt) and
+[qrcode-terminal license](vendor/qrcode-terminal-LICENSE.txt).

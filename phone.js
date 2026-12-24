@@ -35,8 +35,8 @@ async function keepAwake(){
   if(document.hidden||mat.hidden)return;
   try{wake=await navigator.wakeLock?.request('screen');}catch{}
 }
-$('pair').onsubmit=e=>{
-  e.preventDefault();
+function connect(){
+  if(peer)return;
   const code=$('code').value.trim().toLowerCase();
   if(!/^[a-hj-np-z2-9]{8}$/.test(code))return leave('Check the eight characters on your laptop.');
   if(!window.Peer)return leave('Check your internet connection and reload.');
@@ -75,7 +75,8 @@ $('pair').onsubmit=e=>{
       $('status').textContent=hints[m.phase];
     });
   });
-};
+}
+$('pair').onsubmit=e=>{e.preventDefault();connect();};
 for(const pad of document.querySelectorAll('.pad')){
   pad.onpointerdown=e=>{
     if(!landscape.matches||!channel?.open||e.button!==0)return;
@@ -93,3 +94,6 @@ landscape.addEventListener('change',cancel);
 window.addEventListener('blur',cancel);
 window.addEventListener('pagehide',()=>leave('Reconnect to resume practice.'));
 document.addEventListener('visibilitychange',()=>document.hidden?cancel():keepAwake());
+
+// A valid code in a scanned or copied link connects without form submission.
+if(/^[a-hj-np-z2-9]{8}$/i.test($('code').value))connect();

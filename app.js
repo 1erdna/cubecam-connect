@@ -1,3 +1,4 @@
+import { pairingLink, renderPairingQr } from './pair-qr.mjs';
 import { TimerEngine } from './timer-engine.mjs?v=pads-1';
 import { HandRestDetector } from './hand-rest-detector.mjs?v=pads-1';
 
@@ -315,6 +316,7 @@ function selectCameraSource(mode){
   }else{
     setStatus('Phone pads selected');
     $('dockMode').textContent='PHONE PADS';
+    startHost();
   }
 }
 $('sourceLaptop').addEventListener('click',()=>selectCameraSource('local'));
@@ -330,7 +332,7 @@ window.addEventListener('cubeLab:zoneChanged',event=>{
 });
 
 // One ordered data channel per practice session. Never treat lost input as a lift.
-let host,connection,code,lastSignal,lastPhase;
+let host,connection,code,lastSignal,lastPhase,qrReady=false;
 function pairing(state,hint){
   $('peerState').textContent=state;
   $('hostHint').textContent=hint;
@@ -343,7 +345,8 @@ function detach(){
     if(engine.phase==='running')engine.manual=true;
     old.close();
     setStatus('Phone disconnected');
-    pairing('Disconnected','Reconnect with the same code. Use Start / Stop to finish an active solve.');
+    if(host&&!$('copyPhoneLink').disabled&&qrReady)$('pairQr').classList.remove('hidden');
+    pairing('Disconnected','Scan again or reconnect with the same code. Use Start / Stop to finish an active solve.');
   }
 }
 function closeHost(){
@@ -352,9 +355,11 @@ function closeHost(){
   host=null;
   old?.destroy();
   $('copyPhoneLink').disabled=true;
+  qrReady=false;
+  $('pairQr').classList.add('hidden');
   $('pairCode').textContent='— — — —';
   $('hostButton').textContent='Get code';
-  pairing('Not connected','Get a code, then open Phone pads on your phone.');
+  pairing('Not connected','Get a code to create your pairing QR.');
 }
 function checkLink(now){
   if(connection && now-lastSignal>3000)detach();
@@ -374,6 +379,7 @@ function accept(c){
   c.on('open',()=>{
     if(connection!==c)return;
     setStatus('Phone paired',true);
+    $('pairQr').classList.add('hidden');
     pairing('Connected','Keep both screens awake during practice.');
     syncPhase(true);
   });
@@ -394,7 +400,7 @@ function accept(c){
   c.on('close',end);
   c.on('error',end);
 }
-$('hostButton').onclick=()=>{
+function startHost(){
   if(!window.Peer)return pairing('Offline','Check your internet connection and reload.');
   if(engine.phase==='running')return;
   closeHost();
@@ -406,7 +412,14 @@ $('hostButton').onclick=()=>{
     $('pairCode').textContent=code;
     $('copyPhoneLink').disabled=false;
     $('hostButton').textContent='New code';
-    pairing('Waiting','Enter this code in Phone pads or open the copied link.');
+    try{
+      renderPairingQr($('pairQrCanvas'),pairingLink(code,location.href));
+      qrReady=true;
+      $('pairQr').classList.remove('hidden');
+      pairing('Waiting','Scan to connect automatically, or enter the code manually.');
+    }catch{
+      pairing('Waiting','QR unavailable. Enter the code manually or copy the link.');
+    }
   });
   peer.on('connection',c=>host===peer?accept(c):c.close());
   peer.on('error',e=>{
@@ -414,9 +427,10 @@ $('hostButton').onclick=()=>{
     closeHost();
     pairing('Unavailable','Get a new code. Pairing error · '+e.type);
   });
-};
+}
+$('hostButton').onclick=startHost;
 $('copyPhoneLink').onclick=async()=>{
-  const url=new URL('phone.html?code='+code,location.href).href;
+  const url=pairingLink(code,location.href);
   try{await navigator.clipboard.writeText(url);$('hostHint').textContent='Open the copied link on your phone.';}
   catch{$('hostHint').textContent=url;}
 };
