@@ -46,3 +46,10 @@ assert.deepEqual(solves,[4200,1500,2400]);
 t.touch(false,false,4300,4400);
 assert.equal(t.update(4700),'idle');
 console.log('Passed: early release, cancellation, two-hand start/stop, network jitter, single save.');
+
+import {display} from './solve-time.mjs';
+for(const [ms,expected] of [[null,'—'],[0,'0.00'],[59994,'59.99'],[59995,'1:00.00'],
+  [60000,'1:00.00'],[65230,'1:05.23'],[120000,'2:00.00'],[129080,'2:09.08'],[3600000,'60:00.00']]){
+  assert.equal(display(ms),expected);
+}
+console.log('Passed: minute rollover and hundredths.');

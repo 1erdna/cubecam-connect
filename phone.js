@@ -7,6 +7,35 @@ const hints={
 };
 let peer,channel,deadline,heartbeat,lastReply,wake;
 const session=new URLSearchParams(location.search).get('code')||'';
+const fullButton=$('fullscreen');
+const fullElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const requestFull=mat.requestFullscreen||mat.webkitRequestFullscreen;
+function showFullButton(){
+  fullButton.hidden=mat.hidden||!landscape.matches||!!fullElement()||!requestFull||
+    (document.fullscreenEnabled??document.webkitFullscreenEnabled)===false;
+}
+function exitFull(){
+  if(fullElement()!==mat)return;
+  const exit=document.exitFullscreen||document.webkitExitFullscreen;
+  try{exit?.call(document)?.catch(()=>{});}catch{}
+}
+function fullscreenChanged(){
+  if(mat.hidden||!landscape.matches)exitFull();
+  showFullButton();
+}
+async function enterFull(){
+  showFullButton();
+  if(fullButton.hidden||document.hidden)return;
+  try{
+    await requestFull.call(mat,{navigationUI:'hide'});
+  }catch{
+    // Rotation alone may lack user activation. Leave the tap control available.
+  }
+  fullscreenChanged();
+}
+fullButton.onclick=enterFull;
+document.addEventListener('fullscreenchange',fullscreenChanged);
+document.addEventListener('webkitfullscreenchange',fullscreenChanged);
 function send(type){
   const sides=new Set(touches.values());
   const left=sides.has('left'),right=sides.has('right');
@@ -27,6 +56,7 @@ function leave(message){
   old?.destroy();
   wake?.release();
   mat.hidden=true;
+  exitFull();
   $('pair').hidden=false;
   $('message').textContent=message;
 }
@@ -65,6 +95,7 @@ function connect(){
         mat.hidden=false;
         send('ping');
         void keepAwake();
+        void enterFull();
       }
       mat.dataset.phase=m.phase;
       $('status').textContent=hints[m.phase];
@@ -84,7 +115,11 @@ for(const pad of document.querySelectorAll('.pad')){
 }
 mat.oncontextmenu=e=>e.preventDefault();
 $('exit').onclick=()=>leave('Disconnected. Scan the QR again to reconnect.');
-landscape.addEventListener('change',cancel);
+landscape.addEventListener('change',()=>{
+  cancel();
+  if(landscape.matches)void enterFull();
+  else fullscreenChanged();
+});
 window.addEventListener('blur',cancel);
 window.addEventListener('pagehide',()=>leave('Scan the QR again to resume practice.'));
 document.addEventListener('visibilitychange',()=>document.hidden?cancel():keepAwake());

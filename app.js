@@ -1,3 +1,4 @@
+import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
 import { TimerEngine } from './timer-engine.mjs?v=pads-1';
 import { HandRestDetector } from './hand-rest-detector.mjs?v=pads-1';
@@ -30,7 +31,6 @@ function generateCode() {
 let records=[];
 try {const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))records=saved.filter(x=>Number.isFinite(x.ms)&&typeof x.event==='string');}catch{}
 let scrambleText = '', scrambleModule = null, scrambleGeneration=0;
-const display = ms => ms===null||!Number.isFinite(ms)?'—':(Math.round(ms/10)/100).toFixed(2);
 const average = arr => arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null;
 const currentRecords = () => records.filter(r=>r.event===$('event').value);
 const averageOf = n => {const arr=currentRecords().slice(0,n).map(r=>r.ms).sort((a,b)=>a-b);return arr.length===n?average(arr.slice(1,-1)):null;};
@@ -46,7 +46,7 @@ function renderStats() {
   for(const [i,r] of list.slice(0,30).entries()) {
     const li=document.createElement('li'); li.title=r.scramble||'';
     li.textContent='#'+(list.length-i);
-    const span=document.createElement('span');span.textContent=display(r.ms)+' s';li.append(span);ul.append(li);
+    const span=document.createElement('span');span.textContent=display(r.ms);li.append(span);ul.append(li);
   }
 }
 function randomIndex(n) {const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}
@@ -111,8 +111,9 @@ function laptopLoop(now) {
   $('help').textContent=phase==='running'&&engine.stopConfirmAt!==null
     ?'Hold both hands still.'
     :phrases[phase][1];
-  $('clock').textContent=display(engine.elapsed(now));
-  $('clock').className='clock'+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
+  const time=display(engine.elapsed(now));
+  $('clock').textContent=time;
+  $('clock').className='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
   $("hostButton").disabled=phase==='running';
   $('nextScramble').disabled=phase==='running';$('event').disabled=phase==='running';
   requestAnimationFrame(laptopLoop);
