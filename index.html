@@ -8,11 +8,11 @@
   <link rel="stylesheet" href="style.css?v=locked-20261014-v1">
   <link rel="stylesheet" href="enhancements.css?v=orbit-20261014-v1">
   <link rel="stylesheet" href="brand-v4.css?v=brand-20261014-v1">
-  <link rel="stylesheet" href="minimal-v5.css?v=qr-1">
+  <link rel="stylesheet" href="minimal-v5.css?v=scan-2">
   <script>if(new URLSearchParams(location.search).get("mode")==="phone") location.replace("phone.html"+location.search)</script>
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-  <script type="module" src="app.js?v=qr-1"></script>
+  <script type="module" src="app.js?v=scan-2"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=locked-20261014-v1">
   <script type="module" src="recorder.js?v=pads-1"></script>
   <script type="module" src="cube-preview.js?v=studio-20261014-v1"></script>
@@ -147,10 +147,9 @@
           <div class="row split"><h2>Phone pairing</h2><span class="tiny" id="peerState">Not connected</span></div>
           <div class="pairQr hidden" id="pairQr">
             <canvas id="pairQrCanvas" role="img" aria-label="QR code to open and connect phone pads"></canvas>
-            <p>Scan with your phone’s camera and open the link.</p>
           </div>
-          <div class="pairRow"><div><span class="tiny">Manual pairing code</span><div class="pairCode" id="pairCode">— — — —</div></div><button class="primary" id="hostButton">Get code</button></div>
-          <div class="row wrap"><button id="copyPhoneLink" disabled>Copy link</button><span class="tiny" id="hostHint">Creating your pairing QR code…</span></div>
+          <p class="tiny" id="hostHint" role="status">Preparing your QR…</p>
+          <button id="hostButton" class="hidden">Retry pairing</button>
         </div>
         <div class="panel hidden" id="padGuide">
           <h2>Two-hand start</h2>

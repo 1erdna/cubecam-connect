@@ -5,7 +5,7 @@
 ## Phone pads
 
 1. On your laptop, select **Open timer → Phone pads**.
-2. Scan the QR code with your phone’s camera, open the link and turn your phone sideways. You can also enter the manual code on [Phone pads](https://1erdna.github.io/cubecam-connect/phone.html).
+2. Scan the QR code with your phone’s camera, open the link and turn your phone sideways. The hand pads connect automatically.
 3. Hold both sides until green. Lift both hands to start and touch both sides to stop.
 
 The laptop displays and saves your time. Pairing requires internet access and uses touch events only. Spacebar timing and laptop webcam detection are also available.

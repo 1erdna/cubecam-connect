@@ -7,8 +7,8 @@ import {pairingLink,renderPairingQr} from './pair-qr.mjs';
 import {EventEmitter} from 'node:events';
 let host,time=100,frame;
 class Peer extends EventEmitter{
- constructor(id){super();if(id)host=this;queueMicrotask(()=>this.emit('open'))}
- connect(id){const a=new EventEmitter(),b=new EventEmitter();
+ constructor(id){super();if(id){host=this;this.id=id;}queueMicrotask(()=>this.emit('open'))}
+ connect(id){assert.equal(id,host.id);const a=new EventEmitter(),b=new EventEmitter();
  for(const [own,other] of [[a,b],[b,a]]){
  own.send=data=>queueMicrotask(()=>other.emit('data',data));
  own.close=()=>{if(!own.open)return;own.open=other.open=false;other.emit('close')};
@@ -22,7 +22,7 @@ function run(filename,search){
  const nodes={};
  for(const m of read(filename+'.html','utf8').matchAll(/ id="([^"]+)"/g))nodes[m[1]]={...el(),id:m[1]};
  if(filename==='phone')nodes.mat.hidden=true;
- const ctx={location:{search,pathname:'/',href:'https://1erdna.github.io/cubecam-connect/'+search},URL,pairingLink,renderPairingQr,history:{replaceState(){}},TimerEngine,HandRestDetector,URLSearchParams,Peer,console,crypto,performance:{now:()=>time},navigator:{},requestAnimationFrame:f=>frame=f,setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){},addEventListener(){},matchMedia:()=>({matches:true,addEventListener(){}}),document:{getElementById:id=>nodes[id],createElement:el,addEventListener(){},querySelectorAll:()=>[nodes.left,nodes.right]}};
+ const ctx={location:{search,pathname:'/',href:'https://1erdna.github.io/cubecam-connect/'+search},URL,pairingLink,renderPairingQr(canvas,url){canvas.link=url;renderPairingQr(canvas,url)},history:{replaceState(){}},TimerEngine,HandRestDetector,URLSearchParams,Peer,console,crypto,performance:{now:()=>time},navigator:{},requestAnimationFrame:f=>frame=f,setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){},addEventListener(){},matchMedia:()=>({matches:true,addEventListener(){}}),document:{getElementById:id=>nodes[id],createElement:el,addEventListener(){},querySelectorAll:()=>[nodes.left,nodes.right]}};
  ctx.window=ctx;
  vm.runInNewContext(read(filename==='index'?'app.js':'phone.js','utf8').replace(/^import .*$/gm,''),ctx);
  return nodes;
@@ -31,7 +31,13 @@ const flush=()=>new Promise(r=>setImmediate(r));
 const d=run('index','?mode=laptop');
 d.sourcePhone.click();await flush();
 assert.ok(d.pairQrCanvas.width>0);
-const p=run('phone','?code='+d.pairCode.textContent);
+assert.equal(d.pairCode,undefined);
+assert.equal(d.copyPhoneLink,undefined);
+const unpaired=run('phone','');
+assert.equal(unpaired.mat.hidden,true);
+assert.equal(unpaired.join,undefined);
+assert.equal(unpaired.code,undefined);
+const p=run('phone',new URL(d.pairQrCanvas.link).search);
 await flush();
 assert.equal(p.mat.hidden,false);
 const touch=async(side,id,k='down')=>{time+=10;p[side]['onpointer'+k]({button:0,pointerId:id,preventDefault(){}});await flush();frame(time);await flush()};

@@ -6,7 +6,7 @@ const hints={
   running:'Touch both pads to stop',stopped:'Saved · Lift both hands',manual:'Manual timing on laptop'
 };
 let peer,channel,deadline,heartbeat,lastReply,wake;
-$('code').value=new URLSearchParams(location.search).get('code')||'';
+const session=new URLSearchParams(location.search).get('code')||'';
 function send(type){
   const sides=new Set(touches.values());
   const left=sides.has('left'),right=sides.has('right');
@@ -28,7 +28,6 @@ function leave(message){
   wake?.release();
   mat.hidden=true;
   $('pair').hidden=false;
-  $('join').disabled=false;
   $('message').textContent=message;
 }
 async function keepAwake(){
@@ -37,18 +36,15 @@ async function keepAwake(){
 }
 function connect(){
   if(peer)return;
-  const code=$('code').value.trim().toLowerCase();
-  if(!/^[a-hj-np-z2-9]{8}$/.test(code))return leave('Check the eight characters on your laptop.');
   if(!window.Peer)return leave('Check your internet connection and reload.');
-  $('join').disabled=true;
   $('message').textContent='Connecting…';
   const p=peer=new Peer();
-  const failed=()=>{if(peer===p)leave('Connection lost. Check the laptop code and reconnect.');};
+  const failed=()=>{if(peer===p)leave('Unable to connect. Scan the QR on your laptop again.');};
   deadline=setTimeout(failed,14000);
   p.on('error',failed);
   p.on('open',()=>{
     if(peer!==p)return;
-    const c=channel=p.connect('cubepad-v2-'+code,{reliable:true});
+    const c=channel=p.connect('cubepad-v2-'+session.toLowerCase(),{reliable:true});
     c.on('close',failed);
     c.on('error',failed);
     c.on('open',()=>{
@@ -65,7 +61,6 @@ function connect(){
       lastReply=performance.now();
       if(mat.hidden){
         clearTimeout(deadline);
-        $('code').blur();
         $('pair').hidden=true;
         mat.hidden=false;
         send('ping');
@@ -76,7 +71,6 @@ function connect(){
     });
   });
 }
-$('pair').onsubmit=e=>{e.preventDefault();connect();};
 for(const pad of document.querySelectorAll('.pad')){
   pad.onpointerdown=e=>{
     if(!landscape.matches||!channel?.open||e.button!==0)return;
@@ -89,11 +83,10 @@ for(const pad of document.querySelectorAll('.pad')){
   pad.onlostpointercapture=pad.onpointercancel=e=>{if(touches.has(e.pointerId))cancel();};
 }
 mat.oncontextmenu=e=>e.preventDefault();
-$('exit').onclick=()=>leave('Disconnected. Connect again when ready.');
+$('exit').onclick=()=>leave('Disconnected. Scan the QR again to reconnect.');
 landscape.addEventListener('change',cancel);
 window.addEventListener('blur',cancel);
-window.addEventListener('pagehide',()=>leave('Reconnect to resume practice.'));
+window.addEventListener('pagehide',()=>leave('Scan the QR again to resume practice.'));
 document.addEventListener('visibilitychange',()=>document.hidden?cancel():keepAwake());
 
-// A valid code in a scanned or copied link connects without form submission.
-if(/^[a-hj-np-z2-9]{8}$/i.test($('code').value))connect();
+if(/^[a-hj-np-z2-9]{8}$/i.test(session))connect();

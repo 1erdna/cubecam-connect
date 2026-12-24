@@ -60,11 +60,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #7c
 .pairPanel{padding:13px 16px}
 .pairPanel>.row.split{gap:12px}
 .pairPanel h2{margin:0}
-.pairPanel .pairRow{padding:8px 0 12px;margin:3px 0 10px}
-.pairPanel .pairCode{font-size:27px;letter-spacing:2px}
 .pairPanel button.primary{min-width:90px}
 #hostHint{font-size:10px}
-#copyPhoneLink{font-size:11px}
 
 /* Scramble is immediately useful; preview is optional. */
 .scramblePanel{padding:14px 17px 16px}
@@ -284,8 +281,6 @@ select,input{border-color:#2e4455;background:#0b151e;color:#eef5fa}
 .sourceChoice.active{background:#133046;border:1px solid #408eb7;box-shadow:none}
 .sourceChoice.active strong{color:#f2f9ff}
 .pairPanel{padding:16px 17px}
-.pairPanel .pairRow{margin:8px 0 11px;padding:8px 0 11px;border-bottom-color:#243a4b}
-.pairCode{font-size:26px;letter-spacing:2.5px}
 .pairPanel button.primary{min-width:88px}
 #hostHint{font-size:11px}
 .scramblePanel{padding:19px 22px 12px;background:#0e141d}
@@ -442,10 +437,9 @@ footer span:first-child{font-weight:750;letter-spacing:1px}
 #padGuide li+li{margin-top:8px}
 #padGuide li::marker{color:#57c2ff;font-weight:700}
 #phonePairPanel #hostHint{overflow-wrap:anywhere;max-width:100%}
-#phonePairPanel .pairCode{font-size:clamp(20px,2vw,30px);letter-spacing:.08em}
 #laptop .padStatus.on{background:#073d56;color:#8ce5ff;border-color:#38bbfa}
 
 /* Pairing code and scan instructions stay inside the timer-input card. */
-.pairQr{display:grid;justify-items:center;gap:10px;padding:16px 0 14px;margin:5px 0 10px;border-bottom:1px solid #253745}
+.pairQr{display:grid;justify-items:center;gap:10px;padding:16px 0 0}
 .pairQr canvas{display:block;width:min(100%,224px);height:auto;aspect-ratio:1;background:white;image-rendering:pixelated;border-radius:4px}
-.pairQr p{margin:0;text-align:center;font-size:12px;color:#b6cbda}
+#phonePairPanel #hostHint{text-align:center;margin:12px 0 0;line-height:1.5}

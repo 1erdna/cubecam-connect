@@ -332,8 +332,9 @@ window.addEventListener('cubeLab:zoneChanged',event=>{
 });
 
 // One ordered data channel per practice session. Never treat lost input as a lift.
-let host,connection,code,lastSignal,lastPhase,qrReady=false;
+let host,connection,lastSignal,lastPhase,qrReady=false;
 function pairing(state,hint){
+  $('hostButton').classList.toggle('hidden',state!=='Unavailable');
   $('peerState').textContent=state;
   $('hostHint').textContent=hint;
 }
@@ -345,8 +346,8 @@ function detach(){
     if(engine.phase==='running')engine.manual=true;
     old.close();
     setStatus('Phone disconnected');
-    if(host&&!$('copyPhoneLink').disabled&&qrReady)$('pairQr').classList.remove('hidden');
-    pairing('Disconnected','Scan again or reconnect with the same code. Use Start / Stop to finish an active solve.');
+    if(host&&qrReady)$('pairQr').classList.remove('hidden');
+    pairing('Disconnected','Scan again to reconnect.');
   }
 }
 function closeHost(){
@@ -354,12 +355,9 @@ function closeHost(){
   const old=host;
   host=null;
   old?.destroy();
-  $('copyPhoneLink').disabled=true;
   qrReady=false;
   $('pairQr').classList.add('hidden');
-  $('pairCode').textContent='— — — —';
-  $('hostButton').textContent='Get code';
-  pairing('Not connected','Get a code to create your pairing QR.');
+  pairing('Not connected','');
 }
 function checkLink(now){
   if(connection && now-lastSignal>3000)detach();
@@ -404,34 +402,27 @@ function startHost(){
   if(!window.Peer)return pairing('Offline','Check your internet connection and reload.');
   if(engine.phase==='running')return;
   closeHost();
-  code=generateCode();
+  const code=generateCode();
   const peer=host=new Peer('cubepad-v2-'+code.toLowerCase());
   pairing('Connecting…','Contacting the pairing service.');
   peer.on('open',()=>{
     if(host!==peer)return;
-    $('pairCode').textContent=code;
-    $('copyPhoneLink').disabled=false;
-    $('hostButton').textContent='New code';
     try{
       renderPairingQr($('pairQrCanvas'),pairingLink(code,location.href));
       qrReady=true;
       $('pairQr').classList.remove('hidden');
-      pairing('Waiting','Scan to connect automatically, or enter the code manually.');
+      pairing('Waiting','Scan with your phone’s camera and open the link to connect.');
     }catch{
-      pairing('Waiting','QR unavailable. Enter the code manually or copy the link.');
+      closeHost();
+      pairing('Unavailable','Could not display the QR. Try again.');
     }
   });
   peer.on('connection',c=>host===peer?accept(c):c.close());
   peer.on('error',e=>{
     if(host!==peer||connection?.open)return;
     closeHost();
-    pairing('Unavailable','Get a new code. Pairing error · '+e.type);
+    pairing('Unavailable','Pairing failed · '+e.type);
   });
 }
 $('hostButton').onclick=startHost;
-$('copyPhoneLink').onclick=async()=>{
-  const url=pairingLink(code,location.href);
-  try{await navigator.clipboard.writeText(url);$('hostHint').textContent='Open the copied link on your phone.';}
-  catch{$('hostHint').textContent=url;}
-};
 if(params.get('mode')==='laptop')showMode('laptop');

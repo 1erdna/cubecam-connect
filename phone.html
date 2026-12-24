@@ -6,20 +6,17 @@
 <meta name="theme-color" content="#070d14">
 <title>Phone pads · Cube Lab</title>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-<script defer src="phone.js?v=qr-1"></script>
+<script defer src="phone.js?v=scan-2"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:#070d14;color:#eef7ff;font:16px system-ui;display:grid;place-items:center;min-height:100dvh}
-form{width:min(92%,430px);padding:24px 14px}
+#pair{width:min(92%,430px);padding:24px 14px}
 small,strong{color:#54c6ff;letter-spacing:.16em;font-weight:750}
 h1{margin:12px 0;font-size:36px;letter-spacing:-.05em}
 p{color:#afc2d3;line-height:1.55}
 a{color:#83d2ff}
-input,button{border-radius:10px;font:inherit;font-weight:650;padding:14px;border:1px solid #284056;background:#0f1c28;color:inherit}
-form button,input{width:100%;margin:5px 0}
-input{letter-spacing:.17em;text-transform:uppercase;font-size:22px;text-align:center}
-form button{background:#55c4ff;color:#061420}
+button{border-radius:10px;font:inherit;font-weight:650;padding:14px;border:1px solid #284056;background:#0f1c28;color:inherit}
 button:disabled{opacity:.5}
 #mat{position:fixed;inset:0;display:flex;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;--accent:#54c6ff}
 #mat[data-phase=ready]{--accent:#50efad}
@@ -41,15 +38,12 @@ button:disabled{opacity:.5}
 </style>
 </head>
 <body>
-<form id="pair">
+<section id="pair">
 <small>1ERDNA / CUBE LAB</small>
 <h1>Phone pads</h1>
-<p>On your laptop, choose <b>Phone pads</b> to display a QR code or manual pairing code.</p>
-<input id="code" required maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXXXXXX" aria-label="Laptop pairing code">
-<button id="join">Connect</button>
-<p id="message" role="status">Enter the eight characters, then turn your phone sideways.</p>
+<p id="message" role="status">Select Phone pads on your laptop, then scan the QR with your phone’s camera.</p>
 <a href="./">Change device</a>
-</form>
+</section>
 <main id="mat" hidden>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <path id="hand" d="M29 53V20a6 6 0 0 1 12 0v25-34a6 6 0 0 1 12 0v34-29a6 6 0 0 1 12 0v32-21a6 6 0 0 1 12 0v37q0 30-27 30-15 0-24-14L9 53q-4-11 7-9l13 14Z"/>
