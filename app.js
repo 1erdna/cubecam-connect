@@ -1,136 +1,30 @@
-import { TimerEngine } from './timer-engine.mjs?v=locked-20261014-v1';
-import { HandRestDetector } from './hand-rest-detector.mjs?v=locked-20261014-v1';
+import { TimerEngine } from './timer-engine.mjs?v=pads-1';
+import { HandRestDetector } from './hand-rest-detector.mjs?v=pads-1';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const codeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const storageKey = 'cubecam-connect-solves-v1';
-const urlForPhone = () => {
-  const url = new URL(location.href);
-  url.search = new URLSearchParams({mode:'phone',code:sessionCode}).toString();
-  return url.toString();
-};
 function setStatus(label, good=false) { $('linkStatus').textContent='● '+label; $('linkStatus').classList.toggle('good',good); }
 function showMode(mode) {
-  for (const id of ['choose','laptop','phone']) $(id).classList.toggle('hidden',id!==mode);
+  for (const id of ['choose','laptop']) $(id).classList.toggle('hidden',id!==mode);
   $('linkStatus').classList.remove('hidden');
   setStatus('Not paired');
-  if (mode==='phone' && cameraSource==='local') selectCameraSource('phone');
   if (mode==='laptop') {
     // Use the built-in webcam setup first; phone pairing remains one click away.
     if(cameraSource!=='local')selectCameraSource('local');
     renderStats();void newScramble();
   }
-  history.replaceState(null,'',new URL(location.href).pathname+'?mode='+mode+(mode==='phone'&&params.get('code')?'&code='+encodeURIComponent(params.get('code')):''));
+  history.replaceState(null,'',location.pathname+'?mode=laptop');
 }
-for(const [id,mode] of [['chooseLaptop','laptop'],['choosePhone','phone']]) $(id).addEventListener('click',()=>showMode(mode));
-for(const id of ['changeLaptop','changePhone']) $(id).addEventListener('click',()=>location.assign(location.pathname));
-
-// Laptop: PeerJS data connection. The pairing code is an unlisted peer ID, not a password.
-let sessionCode = '', hostPeer = null, hostConn = null, hostReady = false, lastSignalAt = 0;
-let hostPreviewCall=null, phonePreviewCall=null;
-let cameraSource = 'phone';
+$('chooseLaptop').onclick=()=>showMode('laptop');
+$('choosePhone').onclick=()=>location.assign('phone.html');
+$('changeLaptop').onclick=()=>location.assign(location.pathname);
+let cameraSource=null;
 function generateCode() {
   const b = new Uint8Array(8); crypto.getRandomValues(b);
   return Array.from(b,v => codeChars[v % codeChars.length]).join('');
 }
-function connectionClosed() {
-  endHostPreview();
-  hostConn=null; lastSignalAt=0;
-  if(cameraSource!=='phone') return;
-  engine.feed(false,false);
-  setStatus('Phone disconnected');
-  $('peerState').textContent=hostReady?'Waiting for phone':'Not connected';
-  $('hostHint').textContent='Open the phone link and connect again with this code.';
-}
-function attachHostConnection(conn) {
-  if (hostConn && hostConn.open) {conn.close();return;}
-  hostConn=conn;
-  conn.on('open',()=>{
-    if(hostConn!==conn)return;
-    setStatus('Phone paired ✓',true);
-    $('peerState').textContent='Connected';
-    $('hostHint').textContent='Now start camera on your phone, or try its test pads.';
-    conn.send({type:'hello',version:1});
-    $('dockSubtitle').textContent='Phone connected';
-  });
-  conn.on('data',msg=>{
-    if (hostConn!==conn || cameraSource!=='phone' || !msg || msg.type!=='pads')return;
-    lastSignalAt=performance.now();
-    const received=performance.now();
-    const since=age=>{
-      const n=Number(age);
-      return age===null||age===undefined||!Number.isFinite(n)||n<0||n>800?null:received-n;
-    };
-    // The laptop always uses Extra safe, independent of old phone preferences.
-    engine.feed(Boolean(msg.left),Boolean(msg.right),{
-      now:received,leftSince:since(msg.leftAgeMs),rightSince:since(msg.rightAgeMs)
-    });
-    updateDockPads(Boolean(msg.left),Boolean(msg.right),msg);
-  });
-  conn.on('close',()=>{if(hostConn===conn)connectionClosed();});
-  conn.on('error',()=>{if(hostConn===conn)connectionClosed();});
-}
-function startHost() {
-  if (typeof window.Peer !== 'function') { $('hostHint').textContent='PeerJS did not load. Check internet or reload.'; return; }
-  endHostPreview();
-  if (hostConn) hostConn.close();
-  if (hostPeer) hostPeer.destroy();
-  hostConn=null; hostReady=false;
-  sessionCode=generateCode();
-  $('pairCode').textContent=sessionCode;
-  $('hostButton').textContent='New code';
-  $('copyPhoneLink').disabled=true;
-  $('peerState').textContent='Registering…';
-  $('hostHint').textContent='Registering the laptop. Do not close this tab.';
-  const peer = new Peer('cubecam-v1-'+sessionCode.toLowerCase());
-  hostPeer=peer;
-  peer.on('open',()=>{
-    if(hostPeer!==peer)return;
-    hostReady=true; $('copyPhoneLink').disabled=false;
-    $('peerState').textContent='Waiting for phone';
-    $('hostHint').textContent='Type this code on your phone, or copy the phone link.';
-    setStatus('Waiting for phone');
-  });
-  peer.on('connection',c=>{if(hostPeer===peer)attachHostConnection(c);else c.close();});
-  peer.on('call',call=>{
-    // Only accept live video from the already paired phone.
-    if(hostPeer!==peer || cameraSource!=='phone' || !hostConn?.open || call.peer!==hostConn.peer){
-      call.close();return;
-    }
-    endHostPreview();
-    hostPreviewCall=call;
-    $('dockSubtitle').textContent='Live camera';
-    call.answer();
-    call.on('stream',incoming=>{
-      if(hostPreviewCall!==call)return;
-      const screen=$('remotePhoneVideo');
-      screen.srcObject=incoming;
-      $('remoteVideoFrame').classList.add('streaming');
-      screen.play().catch(()=>{$('dockSubtitle').textContent='Preview received. Tap the video if playback is blocked.';});
-    });
-    call.on('close',()=>{if(hostPreviewCall===call)endHostPreview();});
-    call.on('error',()=>{if(hostPreviewCall===call)endHostPreview();});
-  });
-  peer.on('disconnected',()=>{
-    if(hostPeer!==peer)return;
-    hostReady=false;
-    $('peerState').textContent='Signaling disconnected';
-    $('hostHint').textContent='Reconnect to internet then press New code.';
-  });
-  peer.on('error',err=>{
-    if(hostPeer!==peer)return;
-    hostReady=false;
-    $('peerState').textContent='Connection error';
-    $('hostHint').textContent='Pairing service error: '+String(err?.type||err?.message||err)+'. Press New code to retry.';
-  });
-}
-$('hostButton').addEventListener('click',startHost);
-$('copyPhoneLink').addEventListener('click',async()=>{
-  try {await navigator.clipboard.writeText(urlForPhone());$('hostHint').textContent='Phone link copied! Open it in Safari on your iPhone.';}
-  catch { $('hostHint').textContent='Copy this address manually: '+urlForPhone(); }
-});
-
 // Laptop timer/state/statistics.
 let records=[];
 try {const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))records=saved.filter(x=>Number.isFinite(x.ms)&&typeof x.event==='string');}catch{}
@@ -198,14 +92,19 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();engine.manualToggle(performance.now());
 });
 function laptopLoop(now) {
-  if(cameraSource==='phone' && lastSignalAt && now-lastSignalAt>1700){lastSignalAt=0;engine.feed(false,false);updateDockPads(false,false);$('peerState').textContent='Phone signal paused';}
+  if(cameraSource==='phone') checkLink(now);
   engine.update(now);
   $('leftStatus').classList.toggle('on',engine.left);
   $('rightStatus').classList.toggle('on',engine.right);
-  $('leftStatus').textContent=engine.left?'✋ LEFT · RESTING':'✋ LEFT · OFF';
-  $('rightStatus').textContent=engine.right?'✋ RIGHT · RESTING':'✋ RIGHT · OFF';
+  $('leftStatus').textContent=engine.left?'LEFT · RESTING':'LEFT · OFF';
+  $('rightStatus').textContent=engine.right?'RIGHT · RESTING':'RIGHT · OFF';
   const phase=engine.phase;
   const phrases={idle:['HANDS DOWN','Place both hands in the zones.'],arming:['HOLD','Keep both hands still.'],ready:['READY','Lift hands to start.'],running:['SOLVING','Rest both hands to stop.'],stopped:['SAVED','Ready for the next solve.']};
+  if(cameraSource==='phone'){
+    phrases.idle=['PHONE PADS',connection?.open?'Place a hand on each pad.':'Pair your phone or press Space to start.'];
+    phrases.running[1]=engine.manual||!connection?.open?'Press Space to stop.':'Touch both pads to stop.';
+    syncPhase();
+  }
   $('phase').textContent=phase==='running'&&engine.stopConfirmAt!==null
     ?'CONFIRMING HAND PLACEMENT':phrases[phase][0];
   $('help').textContent=phase==='running'&&engine.stopConfirmAt!==null
@@ -213,54 +112,18 @@ function laptopLoop(now) {
     :phrases[phase][1];
   $('clock').textContent=display(engine.elapsed(now));
   $('clock').className='clock'+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
+  $("hostButton").disabled=phase==='running';
   $('nextScramble').disabled=phase==='running';$('event').disabled=phase==='running';
   requestAnimationFrame(laptopLoop);
 }
 renderStats();requestAnimationFrame(laptopLoop);
 
-// Phone: only hand positions (not video frames) travel to the laptop.
-let phonePeer=null, phoneConn=null, connectionTimeout=null;
-const phoneMessage = text => $('phoneConnection').textContent=text;
-const normalCode=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
-$('inputCode').addEventListener('input',()=>{$('inputCode').value=normalCode($('inputCode').value);});
-function connectPhone() {
-  const code=normalCode($('inputCode').value);
-  if(code.length!==8){phoneMessage('Enter the exact 8-character pairing code from the laptop.');return;}
-  if(typeof window.Peer!=='function'){phoneMessage('PeerJS failed to load. Check internet and reload.');return;}
-  stopPhonePreview();if(phoneConn)phoneConn.close();if(phonePeer)phonePeer.destroy();
-  phoneConn=null;phoneMessage('Connecting to laptop…');$('joinButton').disabled=true;
-  const peer=new Peer();phonePeer=peer;
-  peer.on('open',()=>{
-    if(phonePeer!==peer)return;
-    const c=peer.connect('cubecam-v1-'+code.toLowerCase(),{reliable:true});phoneConn=c;
-    connectionTimeout=setTimeout(()=>{
-      if(!c.open && phoneConn===c){phoneMessage('Connection timed out. Check code and ensure laptop tab is open.');$('joinButton').disabled=false;}
-    },13000);
-    c.on('open',()=>{
-      if(phoneConn!==c)return;
-      clearTimeout(connectionTimeout);
-      $('joinButton').disabled=false;phoneMessage('Connected! Start camera or hold both test pads.');setStatus('Connected to laptop ✓',true);sendPads(true);startPhonePreview();
-    });
-    c.on('data',msg=>{
-      if(phoneConn!==c||msg?.type!=='zoneAdjust')return;
-      if(Number.isFinite(msg.leftX)&&Number.isFinite(msg.rightX)){
-        window.CubeLabZones?.setPositions({leftX:msg.leftX,rightX:msg.rightX},{origin:'paired-laptop'});
-      }
-    });
-    c.on('close',()=>{if(phoneConn===c){stopPhonePreview();phoneMessage('Laptop disconnected. Connect again using its code.');setStatus('Not paired');$('joinButton').disabled=false;}});
-    c.on('error',e=>{phoneMessage('Connection issue: '+(e?.message||e));$('joinButton').disabled=false;});
-  });
-  peer.on('error',e=>{if(phonePeer===peer){phoneMessage('Pairing error: '+(e?.type||e?.message||e));$('joinButton').disabled=false;}});
-}
-$('joinButton').addEventListener('click',connectPhone);
-
 const video=$('cameraVideo'), overlay=$('cameraOverlay'),ctx=overlay.getContext('2d');
 let stream=null, handDetector=null,cameraOn=false,front=false,cameraJob=0,frameAt=0,videoTime=-1;
-let camLeft=false,camRight=false,manualLeft=false,manualRight=false,manualTouches=0,lastSentAt=0;
+let camLeft=false,camRight=false,lastSentAt=0;
 let camSeenLeft=false,camSeenRight=false,camOpenLeft=false,camOpenRight=false;
 const restDetector=new HandRestDetector();
 let lastObserved=null,lastDetectionAt=0;
-// Both camera modes are permanently Resting hands + Extra safe.
 function zones(){
   if(window.CubeLabZones)return window.CubeLabZones.zones();
   const width=Number($('zoneWidth').value)/100;
@@ -268,7 +131,6 @@ function zones(){
   return [{x0:.012,x1:width,y0:top,y1:.988},{x0:1-width,x1:.988,y0:top,y1:.988}];
 }
 function effectivePads(){
-  if(manualTouches>0)return {left:manualLeft,right:manualRight};
   const fresh=cameraOn&&lastDetectionAt>0&&performance.now()-lastDetectionAt<420;
   return {left:fresh&&camLeft,right:fresh&&camRight};
 }
@@ -277,7 +139,7 @@ function sendPads(force=false) {
   $('phoneLeft').classList.toggle('on',pads.left);$('phoneRight').classList.toggle('on',pads.right);
   const cameraLabel=(detected,seen,open)=>{
     if(detected)return 'RESTING';
-    if(!cameraOn || manualTouches>0 || !seen)return 'NO HAND';
+    if(!cameraOn || !seen)return 'NO HAND';
     return open?'HOLD STILL':'OPEN HAND';
   };
   $('phoneLeft').textContent='LEFT · '+cameraLabel(pads.left,camSeenLeft,camOpenLeft);
@@ -285,23 +147,11 @@ function sendPads(force=false) {
   if(!force && now-lastSentAt<85)return;
   lastSentAt=now;
   if(cameraSource==='local') {
-    if(cameraOn || manualTouches>0)engine.feed(pads.left,pads.right,{
+    if(cameraOn)engine.feed(pads.left,pads.right,{
       now,
-      leftSince:!manualTouches&&pads.left?lastObserved?.leftSince:null,
-      rightSince:!manualTouches&&pads.right?lastObserved?.rightSince:null
+      leftSince:pads.left?lastObserved?.leftSince:null,
+      rightSince:pads.right?lastObserved?.rightSince:null
     });
-  } else if(phoneConn?.open) {
-    const since=side=>!manualTouches&&pads[side]
-      ?lastObserved?.[side+'Since']:null;
-    const age=stamp=>Number.isFinite(stamp)&&stamp<=now
-      ?Math.max(0,Math.min(800,now-stamp)):null;
-    const positions=window.CubeLabZones?.state()||{leftX:.012,rightX:1-Number($('zoneWidth').value)/100};
-    phoneConn.send({type:'pads',left:pads.left,right:pads.right,
-      leftAgeMs:age(since('left')),rightAgeMs:age(since('right')),
-      profile:'strict',
-      zoneLeft:positions.leftX,zoneRight:positions.rightX,
-      zoneWidth:Number($('zoneWidth').value),zoneTop:Number($('zoneTop').value),
-      mirror:video.classList.contains('front')});
   }
 }
 setInterval(()=>sendPads(),115);
@@ -353,7 +203,6 @@ async function getDetector() {
 function releaseCamera(){
   cameraOn=false;cameraJob++;
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
-  stopPhonePreview();
   video.pause();video.srcObject=null;
   restDetector.reset();lastObserved=null;lastDetectionAt=0;
   camLeft=camRight=camSeenLeft=camSeenRight=camOpenLeft=camOpenRight=false;
@@ -380,9 +229,8 @@ async function startCamera() {
     if(job!==cameraJob)return;
     cameraOn=true;videoTime=-1;frameAt=0;
     restDetector.reset();lastObserved=null;lastDetectionAt=0;
-    startPhonePreview();
     $('cameraFrame').classList.add('active');$('cameraStop').disabled=false;
-    if(!$('sharePhonePreview').checked)$('cameraMessage').textContent='Ready · Rest to arm, lift to start.';
+    $('cameraMessage').textContent='Ready · Rest to arm, lift to start.';
     requestAnimationFrame(trackCamera);
   } catch(e) {
     releaseCamera();
@@ -426,30 +274,9 @@ for(const [slider,label] of [['zoneWidth','zoneWidthDisplay'],['zoneTop','zoneTo
 // Never restore old zone-only / balanced / responsive choices.
 restDetector.setProfile('strict');
 engine.setStopProfile('strict');
-function bindTestPad(id,side){
-  const b=$(id);let active=false;
-  const apply=value=>{
-    if(value===active)return;active=value;manualTouches+=value?1:-1;
-    if(side==='left')manualLeft=value;else manualRight=value;
-    b.classList.toggle('down',value);sendPads(true);
-  };
-  b.addEventListener('pointerdown',e=>{try{b.setPointerCapture(e.pointerId);}catch{}apply(true);e.preventDefault();});
-  for(const event of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(event,()=>apply(false));
-}
-bindTestPad('testLeft','left');bindTestPad('testRight','right');
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){restDetector.reset();lastObserved=null;lastDetectionAt=0;camLeft=camRight=camSeenLeft=camSeenRight=false;sendPads(true);if(cameraSource==='local'&&engine.phase!=='running')engine.reset();}
 });
-if(params.get('code'))$('inputCode').value=normalCode(params.get('code'));
-
-
-
-// Dual camera mode: reuse the phone camera preview/MediaPipe tracker in the laptop dashboard.
-// No frames are sent to a server; laptop camera pad states feed the local timer directly.
-const cameraPanel=$('cameraButton').closest('.panel');
-const originalCameraParent=cameraPanel.parentElement;
-const originalCameraNext=cameraPanel.nextElementSibling;
-const originalPlaceholder=$('cameraPlaceholder').innerHTML;
 async function listCameraDevices(){
   if(!navigator.mediaDevices?.enumerateDevices)return;
   try{
@@ -464,8 +291,8 @@ async function listCameraDevices(){
 }
 function selectCameraSource(mode){
   if(!['phone','local'].includes(mode)||mode===cameraSource)return;
-  if(engine.phase==='running'&&!confirm('Switch cameras and discard the current unfinished solve?'))return;
-  // Stop current detector before moving its DOM elements.
+  if(engine.phase==='running'&&!confirm('Switch inputs and discard the current unfinished solve?'))return;
+  closeHost();
   releaseCamera();
   engine.reset();
   cameraSource=mode;
@@ -475,30 +302,19 @@ function selectCameraSource(mode){
     $(button).classList.toggle('active',active);
     $(button).setAttribute('aria-pressed',String(active));
   }
+  $('cameraDock').classList.toggle('hidden',mode==='phone');
+  $('padGuide').classList.toggle('hidden',mode!=='phone');
+  engine.setStopProfile(mode==='phone'?'touch':'strict');
   if(mode==='local'){
-    $('localCameraHolder').appendChild(cameraPanel);
     $('cameraHeading').textContent='Laptop camera';
-    $('cameraPlaceholder').innerHTML='Start camera';
-    $('cameraMessage').textContent='Select a camera and press Start.';
-    // Existing paired phone must no longer control the timer.
-    const conn=hostConn,peer=hostPeer;
-    endHostPreview();
-    hostConn=null;hostPeer=null;hostReady=false;lastSignalAt=0;
-    if(conn)conn.close();if(peer)peer.destroy();
+    void listCameraDevices();
     $('peerState').textContent='Not connected';
     setStatus('Laptop camera selected');
     $('dockMode').textContent='LAPTOP · DIRECT';
     $('dockSubtitle').textContent='Live webcam';
-    void listCameraDevices();
-  } else {
-    originalCameraParent.insertBefore(cameraPanel,originalCameraNext);
-    $('cameraHeading').textContent='Phone camera';
-    $('cameraPlaceholder').innerHTML=originalPlaceholder;
-    $('cameraMessage').textContent='Connect, then start camera.';
-    setStatus('Phone camera selected');
-    $('dockMode').textContent='PHONE · WIRELESS';
-    $('dockSubtitle').textContent='Waiting for phone';
-    updateDockPads(false,false);
+  }else{
+    setStatus('Phone pads selected');
+    $('dockMode').textContent='PHONE PADS';
   }
 }
 $('sourceLaptop').addEventListener('click',()=>selectCameraSource('local'));
@@ -507,75 +323,101 @@ $('cameraDevice').addEventListener('change',()=>{if(cameraOn)void startCamera();
 if(navigator.mediaDevices?.addEventListener){
   navigator.mediaDevices.addEventListener('devicechange',()=>{void listCameraDevices();});
 }
-
-
-// Opt-in preview sharing: laptop receives video only from the paired phone.
-function endHostPreview(){
-  const call=hostPreviewCall;hostPreviewCall=null;
-  if(call){try{call.close();}catch{}}
-  const display=$('remotePhoneVideo');
-  display.pause();display.srcObject=null;
-  $('remoteVideoFrame').classList.remove('streaming');
-  if(cameraSource==='phone')$('dockSubtitle').textContent='Preview off';
-}
-function stopPhonePreview(){
-  const call=phonePreviewCall;phonePreviewCall=null;
-  if(call){try{call.close();}catch{}}
-}
-function startPhonePreview(){
-  stopPhonePreview();
-  if(cameraSource!=='phone'||!$('sharePhonePreview').checked||!cameraOn||!stream||!phoneConn?.open||!phonePeer)return;
-  try{
-    const call=phonePeer.call(phoneConn.peer,stream);
-    if(!call)throw Error('Preview connection could not start');
-    phonePreviewCall=call;
-    call.on('close',()=>{if(phonePreviewCall===call)phonePreviewCall=null;});
-    call.on('error',e=>{
-      if(phonePreviewCall===call)phonePreviewCall=null;
-      $('cameraMessage').textContent='Preview unavailable: '+String(e?.message||e)+'. Hand timing still works.';
-    });
-    $('cameraMessage').textContent='Sharing live preview.';
-  }catch(e){
-    $('cameraMessage').textContent='Preview unavailable: '+String(e?.message||e)+'. Hand timing still works.';
-  }
-}
-$('sharePhonePreview').addEventListener('change',()=>{
-  if($('sharePhonePreview').checked)startPhonePreview();
-  else{
-    stopPhonePreview();
-    $('cameraMessage').textContent='Video preview off.';
-  }
-});
-function updateDockPads(left,right,msg){
-  for(const [side,detected] of [['Left',left],['Right',right]]){
-    const label=$('remote'+side+'Status');
-    label.textContent=(detected?'● ':'○ ')+side.toUpperCase()+(detected?' · DETECTED':' · WAITING');
-    label.classList.toggle('active',detected);
-    $('remote'+side+'Zone').classList.toggle('detected',detected);
-  }
-  if(msg){
-    // The paired laptop follows the actual normalized phone zone geometry.
-    const width=Math.max(22,Math.min(45,Number(msg.zoneWidth)||28));
-    const top=Math.max(10,Math.min(65,Number(msg.zoneTop)||32));
-    $('remoteGuides').style.setProperty('--zone-width',(width-1.2)+'%');
-    $('remoteGuides').style.setProperty('--zone-top',top+'%');
-    if(Number.isFinite(msg.zoneLeft)&&Number.isFinite(msg.zoneRight)){
-      window.CubeLabZones?.remoteGuideUpdate({
-        leftX:msg.zoneLeft,rightX:msg.zoneRight,zoneWidth:width,zoneTop:top
-      });
-    }
-    $('remotePhoneVideo').classList.toggle('front',Boolean(msg.mirror));
-  }
-}
 window.addEventListener('cubeLab:zoneChanged',event=>{
   restDetector.reset();lastObserved=null;lastDetectionAt=0;
   camLeft=camRight=camSeenLeft=camSeenRight=camOpenLeft=camOpenRight=false;
   sendPads(true);
-  if(event.detail?.remoteControl&&cameraSource==='phone'&&hostConn?.open){
-    hostConn.send({type:'zoneAdjust',
-      leftX:event.detail.leftX,rightX:event.detail.rightX});
-  }
 });
-$('remotePhoneVideo').addEventListener('click',()=>{$('remotePhoneVideo').play().catch(()=>{});});
-updateDockPads(false,false);
-if(['phone','laptop'].includes(params.get('mode')))showMode(params.get('mode'));
+
+// One ordered data channel per practice session. Never treat lost input as a lift.
+let host,connection,code,lastSignal,lastPhase;
+function pairing(state,hint){
+  $('peerState').textContent=state;
+  $('hostHint').textContent=hint;
+}
+function detach(){
+  const old=connection;
+  connection=null;
+  if(old){
+    engine.cancelTouch();
+    if(engine.phase==='running')engine.manual=true;
+    old.close();
+    setStatus('Phone disconnected');
+    pairing('Disconnected','Reconnect with the same code. Use Start / Stop to finish an active solve.');
+  }
+}
+function closeHost(){
+  detach();
+  const old=host;
+  host=null;
+  old?.destroy();
+  $('copyPhoneLink').disabled=true;
+  $('pairCode').textContent='— — — —';
+  $('hostButton').textContent='Get code';
+  pairing('Not connected','Get a code, then open Phone pads on your phone.');
+}
+function checkLink(now){
+  if(connection && now-lastSignal>3000)detach();
+}
+function syncPhase(force=false){
+  const phase=engine.manual?'manual':engine.phase;
+  if(connection?.open && (force||phase!==lastPhase)){
+    connection.send({phase});
+    lastPhase=phase;
+  }
+}
+function accept(c){
+  if(connection||!host){c.close();return;}
+  connection=c;
+  lastSignal=performance.now();
+  let previous=-1;
+  c.on('open',()=>{
+    if(connection!==c)return;
+    setStatus('Phone paired',true);
+    pairing('Connected','Keep both screens awake during practice.');
+    syncPhase(true);
+  });
+  c.on('data',m=>{
+    const now=performance.now();
+    checkLink(now);
+    if(connection!==c||!Number.isFinite(m?.stamp)||m.stamp<previous)return;
+    previous=m.stamp;
+    lastSignal=now;
+    if(m.type==='cancel')engine.cancelTouch();
+    else if(m.type==='pads'&&typeof m.left==='boolean'&&typeof m.right==='boolean'){
+      if(!engine.manual)
+        engine.touch(m.left,m.right,m.stamp,now);
+    }
+    syncPhase(m.type==='ping');
+  });
+  const end=()=>{if(connection===c)detach();};
+  c.on('close',end);
+  c.on('error',end);
+}
+$('hostButton').onclick=()=>{
+  if(!window.Peer)return pairing('Offline','Check your internet connection and reload.');
+  if(engine.phase==='running')return;
+  closeHost();
+  code=generateCode();
+  const peer=host=new Peer('cubepad-v2-'+code.toLowerCase());
+  pairing('Connecting…','Contacting the pairing service.');
+  peer.on('open',()=>{
+    if(host!==peer)return;
+    $('pairCode').textContent=code;
+    $('copyPhoneLink').disabled=false;
+    $('hostButton').textContent='New code';
+    pairing('Waiting','Enter this code in Phone pads or open the copied link.');
+  });
+  peer.on('connection',c=>host===peer?accept(c):c.close());
+  peer.on('error',e=>{
+    if(host!==peer||connection?.open)return;
+    closeHost();
+    pairing('Unavailable','Get a new code. Pairing error · '+e.type);
+  });
+};
+$('copyPhoneLink').onclick=async()=>{
+  const url=new URL('phone.html?code='+code,location.href).href;
+  try{await navigator.clipboard.writeText(url);$('hostHint').textContent='Open the copied link on your phone.';}
+  catch{$('hostHint').textContent=url;}
+};
+if(params.get('mode')==='laptop')showMode('laptop');

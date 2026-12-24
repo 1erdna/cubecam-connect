@@ -8,12 +8,13 @@
   <link rel="stylesheet" href="style.css?v=locked-20261014-v1">
   <link rel="stylesheet" href="enhancements.css?v=orbit-20261014-v1">
   <link rel="stylesheet" href="brand-v4.css?v=brand-20261014-v1">
-  <link rel="stylesheet" href="minimal-v5.css?v=tools-up-20261016-v1">
+  <link rel="stylesheet" href="minimal-v5.css?v=pads-1">
+  <script>if(new URLSearchParams(location.search).get("mode")==="phone") location.replace("phone.html"+location.search)</script>
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-  <script type="module" src="app.js?v=minimal-20261016-v2"></script>
+  <script type="module" src="app.js?v=pads-1"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=locked-20261014-v1">
-  <script type="module" src="recorder.js?v=minimal-20261016-v2"></script>
+  <script type="module" src="recorder.js?v=pads-1"></script>
   <script type="module" src="cube-preview.js?v=studio-20261014-v1"></script>
   <script defer src="cube-orbit.js?v=orbit-20261014-v1"></script>
   <script type="module" src="replay-gallery.js?v=studio-20261014-v1"></script>
@@ -37,12 +38,12 @@
       <button type="button" id="chooseLaptop" class="chooseCard">
         <span class="emoji" aria-hidden="true">▣</span>
         <b>Open timer</b>
-        <span>Use your laptop or a paired phone camera</span>
+        <span>Practice with Space, webcam or phone pads</span>
       </button>
       <button type="button" id="choosePhone" class="chooseCard">
         <span class="emoji" aria-hidden="true">◉</span>
-        <b>Phone camera</b>
-        <span>Connect this phone to your laptop timer</span>
+        <b>Phone pads</b>
+        <span>Turn your phone sideways for two touch pads</span>
       </button>
     </div>
   </div>
@@ -136,16 +137,20 @@
       </div>
       <aside class="visualRail">
         <div class="panel sourcePanel">
-          <div class="row split wrap"><h2>Camera source</h2><span class="tiny">Choose one</span></div>
-          <div class="sourceGrid" role="group" aria-label="Choose camera source">
-            <button type="button" class="sourceChoice" id="sourceLaptop" aria-pressed="false"><strong>Laptop</strong></button>
-            <button type="button" class="sourceChoice active" id="sourcePhone" aria-pressed="true"><strong>Phone</strong></button>
+          <div class="row split wrap"><h2>Timer input</h2></div>
+          <div class="sourceGrid" role="group" aria-label="Choose timer input">
+            <button type="button" class="sourceChoice" id="sourceLaptop" aria-pressed="false"><strong>Webcam</strong></button>
+            <button type="button" class="sourceChoice active" id="sourcePhone" aria-pressed="true"><strong>Phone pads</strong></button>
           </div>
         </div>
         <div class="panel pairPanel" id="phonePairPanel">
           <div class="row split"><h2>Phone pairing</h2><span class="tiny" id="peerState">Not connected</span></div>
           <div class="pairRow"><div><div class="pairCode" id="pairCode">— — — —</div></div><button class="primary" id="hostButton">Get code</button></div>
-          <div class="row wrap"><button id="copyPhoneLink" disabled>Copy link</button><span class="tiny" id="hostHint">Create a code and connect on your phone.</span></div>
+          <div class="row wrap"><button id="copyPhoneLink" disabled>Copy link</button><span class="tiny" id="hostHint">Get a code, then open Phone pads on your phone.</span></div>
+        </div>
+        <div class="panel hidden" id="padGuide">
+          <h2>Two-hand start</h2>
+          <ol><li>Turn your phone sideways.</li><li>Hold both pads until they turn green.</li><li>Lift both hands to start. Touch both pads to stop.</li></ol>
         </div>
         <div class="cameraDock" id="cameraDock">
           <div class="dockTop">
@@ -153,24 +158,32 @@
             <h2 class="dockTitle">Live preview</h2>
             <p class="dockSubtitle" id="dockSubtitle">Waiting for camera</p>
           </div>
-          <div class="stack hidden" id="localCameraHolder"></div>
-          <div class="remoteScreen" id="remoteScreen">
-            <div class="remoteVideoFrame" id="remoteVideoFrame">
-              <video id="remotePhoneVideo" autoplay playsinline muted></video>
-              <div class="remoteGuides" id="remoteGuides" aria-hidden="true">
-                <div class="remoteGuide left" id="remoteLeftZone"><span>LEFT HAND</span></div>
-                <div class="remoteGuide right" id="remoteRightZone"><span>RIGHT HAND</span></div>
-              </div>
-              <div class="remoteDragLayer" id="remoteDragLayer" aria-label="Adjust the paired phone detection zones">
-                <div class="zoneDragHandle" id="remoteDragLeft" role="button" tabindex="0" aria-label="Drag the left phone hand zone"></div>
-                <div class="zoneDragHandle" id="remoteDragRight" role="button" tabindex="0" aria-label="Drag the right phone hand zone"></div>
-              </div>
-              <div class="remotePlaceholder" id="remotePlaceholder"><div class="remoteCameraIcon">⌗</div><strong>Live view</strong><span>Connect to preview</span></div>
-            </div>
-            <div class="remoteStatus row split"><span id="remoteLeftStatus">○ LEFT · WAITING</span><span id="remoteRightStatus">○ RIGHT · WAITING</span></div>
-            
-            <div class="zoneControlFooter"><button type="button" id="resetRemoteZones">Reset positions</button></div>
+<div class="stack hidden" id="localCameraHolder">
+      <div class="panel">
+        <div class="row split wrap"><h2 id="cameraHeading">Camera</h2><div class="row wrap"><button class="primary" id="cameraButton">Start</button><button id="cameraStop" disabled>Stop</button></div></div>
+        
+        <div class="cameraFrame" id="cameraFrame">
+          <video id="cameraVideo" playsinline muted autoplay></video><canvas id="cameraOverlay"></canvas>
+          <div class="zoneDragLayer" id="zoneDragLayer" aria-label="Drag hand zones to adjust position">
+            <div class="zoneDragHandle" id="dragLeftZone" role="button" tabindex="0" aria-label="Drag left hand detection zone"></div>
+            <div class="zoneDragHandle" id="dragRightZone" role="button" tabindex="0" aria-label="Drag right hand detection zone"></div>
           </div>
+          <div class="cameraPlaceholder" id="cameraPlaceholder">Start camera</div>
+        </div>
+        <div class="row split sensors"><div class="sensor" id="phoneLeft">LEFT · NO HAND</div><div class="sensor" id="phoneRight">RIGHT · NO HAND</div></div>
+        <details class="settingsDisclosure">
+          <summary>Camera settings</summary>
+          <div class="settingsBody">
+            <div class="row wrap cameraPicker"><label class="tiny" for="cameraDevice">Camera source</label><select id="cameraDevice" aria-label="Select webcam"><option value="">Default camera</option></select><button type="button" id="switchCamera">Flip</button></div>
+            <p class="tiny">Resting hands · Extra safe</p>
+            <div class="rangeRow"><label for="zoneWidth">Zone width</label><input type="range" id="zoneWidth" min="22" max="45" value="28"><span id="zoneWidthDisplay">28%</span></div>
+            <div class="rangeRow"><label for="zoneTop">Zone height</label><input type="range" id="zoneTop" min="10" max="65" value="32"><span id="zoneTopDisplay">32%</span></div>
+            <div class="zoneControlFooter"><button type="button" id="resetZonePosition">Reset zones</button></div>
+          </div>
+        </details>
+        <div class="message" id="cameraMessage" role="status">Select a camera and press Start.</div>
+      </div>
+</div>
         </div>
         <div class="panel quickStats"><h2>Session overview</h2><div class="stats">
           <div><span>Solves</span><strong id="solveCount">0</strong></div><div><span>Best</span><strong id="pb">—</strong></div>
@@ -191,48 +204,6 @@
 
   </section>
 
-  <section id="phone" class="hidden">
-    <div class="row split gap pageLead"><div class="sectionLead"><h1>Camera setup</h1></div><button id="changePhone" class="ghost">Change device</button></div>
-    <div class="phoneLayout">
-      <div class="panel">
-        <h2>Connect</h2>
-        <div class="row wrap connectControls"><label for="inputCode">Code</label><input id="inputCode" placeholder="ABCD1234" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Laptop pairing code"><button class="primary" id="joinButton">Connect</button></div>
-        <div class="message" id="phoneConnection">Enter the code shown on your laptop.</div>
-      </div>
-      <div class="panel">
-        <div class="row split wrap"><h2 id="cameraHeading">Camera</h2><div class="row wrap"><button class="primary" id="cameraButton">Start</button><button id="cameraStop" disabled>Stop</button></div></div>
-        
-        <div class="cameraFrame" id="cameraFrame">
-          <video id="cameraVideo" playsinline muted autoplay></video><canvas id="cameraOverlay"></canvas>
-          <div class="zoneDragLayer" id="zoneDragLayer" aria-label="Drag hand zones to adjust position">
-            <div class="zoneDragHandle" id="dragLeftZone" role="button" tabindex="0" aria-label="Drag left hand detection zone"></div>
-            <div class="zoneDragHandle" id="dragRightZone" role="button" tabindex="0" aria-label="Drag right hand detection zone"></div>
-          </div>
-          <div class="cameraPlaceholder" id="cameraPlaceholder">Start camera</div>
-        </div>
-        <div class="previewPermission">
-          <label><input id="sharePhonePreview" type="checkbox"> Share live video with laptop <span>(optional)</span></label>
-          
-        </div>
-        <div class="row split sensors"><div class="sensor" id="phoneLeft">LEFT · NO HAND</div><div class="sensor" id="phoneRight">RIGHT · NO HAND</div></div>
-        <details class="settingsDisclosure">
-          <summary>Camera settings</summary>
-          <div class="settingsBody">
-            <div class="row wrap cameraPicker"><label class="tiny" for="cameraDevice">Camera source</label><select id="cameraDevice" aria-label="Select webcam"><option value="">Default camera</option></select><button type="button" id="switchCamera">Flip</button></div>
-            <p class="tiny">Resting hands · Extra safe</p>
-            <div class="rangeRow"><label for="zoneWidth">Zone width</label><input type="range" id="zoneWidth" min="22" max="45" value="28"><span id="zoneWidthDisplay">28%</span></div>
-            <div class="rangeRow"><label for="zoneTop">Zone height</label><input type="range" id="zoneTop" min="10" max="65" value="32"><span id="zoneTopDisplay">32%</span></div>
-            <div class="zoneControlFooter"><button type="button" id="resetZonePosition">Reset zones</button></div>
-          </div>
-        </details>
-        <div class="message" id="cameraMessage" role="status">The phone needs HTTPS, internet and permission to use the camera.</div>
-      </div>
-      <details class="utilityDisclosure"><summary>Test without camera</summary>
-        <div class="panel"><div class="testPads"><button class="testPad" id="testLeft">✋ LEFT</button><button class="testPad" id="testRight">✋ RIGHT</button></div>
-        <p class="tiny">Hold both, then release to start. Hold both again to stop.</p></div>
-      </details>
-    </div>
-  </section>
   <footer><span>1ERDNA CUBE LAB</span><span>Built for practice. Times are unofficial.</span></footer>
 </main>
 </body>

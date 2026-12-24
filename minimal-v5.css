@@ -434,3 +434,13 @@ footer span:first-child{font-weight:750;letter-spacing:1px}
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Keep the controls and tools together even when the input rail grows. */
+#laptop .layout > .stack{align-content:start;align-self:start}
+#laptop .stack > .workspaceTools{margin-top:-4px}
+#padGuide ol{padding-left:20px;color:#b6cbda;line-height:1.6;font-size:14px;margin-bottom:0}
+#padGuide li+li{margin-top:8px}
+#padGuide li::marker{color:#57c2ff;font-weight:700}
+#phonePairPanel #hostHint{overflow-wrap:anywhere;max-width:100%}
+#phonePairPanel .pairCode{font-size:clamp(20px,2vw,30px);letter-spacing:.08em}
+#laptop .padStatus.on{background:#073d56;color:#8ce5ff;border-color:#38bbfa}

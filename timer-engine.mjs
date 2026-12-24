@@ -1,5 +1,5 @@
 // Monotonic laptop time. A confirmed stop is stamped at estimated second-hand landing.
-const STOP_CONFIRMATION_MS={responsive:140,balanced:275,strict:425};
+const STOP_CONFIRMATION_MS={touch:0,responsive:140,balanced:275,strict:425};
 export class TimerEngine {
   constructor(onSolve=()=>{}){
     this.onSolve=onSolve;this.stopProfile='strict';this.reset();
@@ -17,7 +17,7 @@ export class TimerEngine {
   reset(){
     this.phase='idle';this.left=false;this.right=false;
     this.leftSince=null;this.rightSince=null;
-    this.holdAt=null;this.releaseAt=null;this.stopAt=null;this.stopConfirmAt=null;
+    this.touchStart=null;this.holdAt=null;this.releaseAt=null;this.stopAt=null;this.stopConfirmAt=null;
     this.rearmAt=null;this.startedAt=null;this.lastMs=0;this.manual=false;
   }
   manualToggle(now){
@@ -32,13 +32,33 @@ export class TimerEngine {
       this.holdAt=this.releaseAt=this.stopAt=this.stopConfirmAt=null;
     }
   }
+  cancelTouch(){
+    this.feed(false,false);
+    if(this.phase!=='running')this.reset();
+  }
+  // Keep the display on the laptop clock. Measure the final interval between
+  // phone events so varying network delays don't change the saved solve.
+  touch(left,right,stamp,now){
+    if(this.manual)return;
+    this.feed(left,right);
+    if(this.phase==='ready'&&!left&&!right){
+      this.startedAt=now;
+      this.touchStart=stamp;
+      this.phase='running';
+    }else if(this.phase==='running'&&this.touchStart!==null&&left&&right&&stamp>this.touchStart){
+      this.lastMs=stamp-this.touchStart;
+      this.phase='stopped';
+      this.rearmAt=null;
+      this.onSolve(this.lastMs);
+    }else this.update(now);
+  }
   update(now){
     const both=this.left&&this.right;
     if(this.phase==='idle'){
       if(both){this.holdAt=now;this.phase='arming';}
     }else if(this.phase==='arming'){
       if(!both){this.holdAt=null;this.phase='idle';}
-      else if(now-this.holdAt>=600){this.phase='ready';this.releaseAt=null;}
+      else if(now-this.holdAt>=(this.stopProfile==='touch'?350:600)){this.phase='ready';this.releaseAt=null;}
     }else if(this.phase==='ready'){
       if(!this.left&&!this.right){
         if(this.releaseAt===null)this.releaseAt=now;
@@ -48,7 +68,7 @@ export class TimerEngine {
       }else this.releaseAt=null;
     }else if(this.phase==='running'){
       this.lastMs=Math.max(0,now-this.startedAt);
-      if(!this.manual&&both&&this.lastMs>450){
+      if(this.stopProfile!=='touch'&&!this.manual&&both&&this.lastMs>450){
         if(this.stopConfirmAt===null){
           this.stopConfirmAt=now;
           const leftAt=this.leftSince??now;
@@ -63,7 +83,7 @@ export class TimerEngine {
     }else if(this.phase==='stopped'){
       if(!this.left&&!this.right){
         if(this.rearmAt===null)this.rearmAt=now;
-        if(now-this.rearmAt>=250)this.phase='idle';
+        if(this.stopProfile==='touch'||now-this.rearmAt>=250)this.phase='idle';
       }else this.rearmAt=null;
     }
     return this.phase;

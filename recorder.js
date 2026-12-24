@@ -83,7 +83,7 @@ function wrapLines(str,x,y,maxWidth,lineHeight,maxLines=3) {
 
 function cameraVideo() {
   const usingLocal=rec('sourceLaptop')?.classList.contains('active');
-  const video=rec(usingLocal?'cameraVideo':'remotePhoneVideo');
+  const video=usingLocal?rec('cameraVideo'):null;
   return {video,usingLocal};
 }
 
@@ -109,29 +109,20 @@ function cameraFrame(x,y,w,h) {
         if(overlay && overlay.width>0 && overlay.height>0){
           studio.drawImage(overlay,dx,dy,dw,dh);
         }
-      }else {
-        // Recreate the paired-phone overlay from received live zone settings.
-        const guides=rec('remoteGuides');
-        const zoneWidth=Math.min(.45,Math.max(.20,(parseFloat(guides?.style.getPropertyValue('--zone-width'))||26.8)/100));
-        const zoneTop=Math.min(.65,Math.max(.10,(parseFloat(guides?.style.getPropertyValue('--zone-top'))||32)/100));
-        const leftX=(parseFloat(guides?.style.getPropertyValue('--left-zone-x'))||1.2)/100;
-        const rightX=(parseFloat(guides?.style.getPropertyValue('--right-zone-x'))||72)/100;
-        ['remoteLeftZone','remoteRightZone'].forEach((id,i)=>{
-          const xx=dx+dw*(i===0?leftX:rightX);
-          const yy=dy+dh*zoneTop;
-          const ww=dw*zoneWidth,hh=dh*(.988-zoneTop);
-          studio.fillStyle=rec(id)?.classList.contains('detected')?'#32b9ff55':'#0879dc25';
-          studio.fillRect(xx,yy,ww,hh);
-          studio.strokeStyle='#55c6ff';studio.lineWidth=2;
-          studio.strokeRect(xx,yy,ww,hh);
-        });
       }
     }catch(err){
       label('Camera frame temporarily unavailable',x+w/2,y+h/2,{size:13,align:'center'});
     }
+  } else if(!usingLocal){
+    ['leftStatus','rightStatus'].forEach((id,i)=>{
+      const active=rec(id).classList.contains('on');
+      studio.fillStyle=active?'#006996':'#102538';
+      studio.fillRect(x+i*w/2+4,y+4,w/2-8,h-8);
+      label(rec(id).textContent,x+w*(.25+i*.5),y+h/2,{size:13,align:'center'});
+    });
   } else {
     label('CAMERA PREVIEW',x+w/2,y+h/2-12,{size:17,bold:true,color:c.bright,align:'center'});
-    label(usingLocal?'Start your laptop camera to include video':'Pair phone + enable live video sharing',x+w/2,y+h/2+16,{size:12,align:'center'});
+    label('Start your laptop camera to include video',x+w/2,y+h/2+16,{size:12,align:'center'});
   }
   studio.restore();
   rounded(x,y,w,h,2);studio.strokeStyle='#2c546d';studio.lineWidth=1.5;studio.stroke();
@@ -175,7 +166,7 @@ function drawStudio() {
   padPill(188,552,194,true);padPill(404,552,194,false);
 
   panel(818,108,414,383);
-  label('03  /  CAMERA MONITOR',842,145,{size:14,bold:true,color:c.blue});
+  label('03  /  TIMER INPUT',842,145,{size:14,bold:true,color:c.blue});
   label(rec('dockMode')?.textContent||'LIVE CAMERA',1208,145,{size:11,align:'right'});
   cameraFrame(842,164,366,256);
   label('Blue zones show hand placement',842,458,{size:13});
