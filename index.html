@@ -9,14 +9,14 @@
   <link rel="stylesheet" href="enhancements.css?v=orbit-20261014-v1">
   <link rel="stylesheet" href="brand-v4.css?v=brand-20261014-v1">
   <link rel="stylesheet" href="minimal-v5.css?v=landscape-1">
-  <link rel="stylesheet" href="practice.css?v=turns-1">
+  <link rel="stylesheet" href="practice.css?v=follow-1">
   <script>if(new URLSearchParams(location.search).get("mode")==="phone") location.replace("phone.html"+location.search)</script>
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
   <script type="module" src="app.js?v=focus-1"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=locked-20261014-v1">
   <script type="module" src="recorder.js?v=studio-2"></script>
-  <script type="module" src="cube-preview.js?v=turns-1"></script>
+  <script type="module" src="cube-preview.js?v=follow-1"></script>
   <script defer src="cube-orbit.js?v=turns-1"></script>
   <script type="module" src="replay-gallery.js?v=studio-20261014-v1"></script>
 </head>
@@ -179,7 +179,18 @@
               <div class="scrambleNet" id="scrambleNet" aria-label="Cube faces after scramble"></div>
               <div class="cube3dStage hidden"><div class="scramble3D" id="scramble3D" aria-label="Three-dimensional scrambled cube"></div></div>
             </div>
-            <div id="turnControls" hidden><span id="moveLabel"></span><button type="button" id="playTurns">Replay</button></div>
+            <div id="turnControls" hidden>
+              <span id="moveLabel"></span>
+              <select id="turnSpeed" aria-label="Scramble playback speed" title="Scramble playback speed">
+                <option value="0.25">0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="0.75">0.75×</option>
+                <option value="1" selected>1×</option>
+                <option value="1.5">1.5×</option>
+                <option value="2">2×</option>
+              </select>
+              <button type="button" id="playTurns">Replay</button>
+            </div>
             <p class="cubeOrbitHint hidden" id="cubeOrbitHint">Drag to rotate · Double-click to reset</p>
 
       </div>

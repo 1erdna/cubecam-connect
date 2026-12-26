@@ -7,8 +7,9 @@ const META={
  R:{axis:0,layer:1},L:{axis:0,layer:-1},
  F:{axis:2,layer:1},B:{axis:2,layer:-1}
 };
+const isTurn=token=>/^[URFDLB](2'?|')?$/.test(token);
 function parseMoves(algorithm){
- return String(algorithm).trim().split(/\s+/).filter(token=>/^[URFDLB](2'?|')?$/.test(token)).map(token=>{
+ return String(algorithm).trim().split(/\s+/).filter(isTurn).map(token=>{
   const {axis,layer}=META[token[0]];
   const quarters=token.includes('2')?2:token.endsWith("'")?-1:1;
   return {token,axis,layer,turn:-layer*quarters};
@@ -122,10 +123,38 @@ if(preview){
  const controls=byId('turnControls'),label=byId('moveLabel'),button=byId('playTurns');
  const source=byId('scramble'),laptop=byId('laptop');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let size,moves,finalFaces,cube,motion;
+ const speed=byId('turnSpeed');
+ const speedKey='cubeLab.turnSpeed';
+ try{
+  const saved=localStorage.getItem(speedKey);
+  if([...speed.options].some(option=>option.value===saved))speed.value=saved;
+ }catch{}
+ speed.addEventListener('change',()=>{
+  if(motion)motion.updatePlaybackRate(Number(speed.value));
+  try{localStorage.setItem(speedKey,speed.value)}catch{}
+ });
+ let size,moves,finalFaces,cube,motion,active;
+ function mark(node){
+  active?.removeAttribute('aria-current');
+  active=node;
+  active?.setAttribute('aria-current','step');
+ }
+ function wrapMoves(text){
+  // Keep whitespace and plain text intact for copying and recording.
+  const nodes=text.split(/(\s+)/).map(token=>{
+   if(!isTurn(token))return token;
+   const span=document.createElement('span');
+   span.textContent=token;
+   return span;
+  });
+  source.replaceChildren(...nodes);
+  // Ignore our own markup change, but observe the next scramble.
+  observer.takeRecords();
+ }
  function finish(){
   motion?.cancel();
   motion=null;
+  mark(null);
   cube.draw(finalFaces);
   label.textContent=moves.length+' moves';
   button.textContent='Replay';
@@ -142,7 +171,9 @@ if(preview){
   for(const [i,move] of moves.entries()){
    cube.draw(faceColors(stickers,size));
    label.textContent=(i+1)+' / '+moves.length+'  ·  '+move.token;
+   mark(source.children[i]);
    const step=motion=cube.animate(move);
+   step.playbackRate=Number(speed.value);
    try{await step.finished}catch(error){
     if(error.name==='AbortError')return;
     throw error;
@@ -158,6 +189,7 @@ if(preview){
   size=byId('event').value==='222'?2:3;
   moves=parseMoves(source.textContent);
   finalFaces=cubeState(size,source.textContent);
+  if(moves.length)wrapMoves(source.textContent);
   net.replaceChildren(...FACE_ORDER.map(n=>faceNode(n,finalFaces[n],size)));
   cube=buildCube(shape,size);
   play();
@@ -168,6 +200,7 @@ if(preview){
  new MutationObserver(()=>{
   if(motion && laptop.classList.contains('inSolve'))finish();
  }).observe(laptop,{attributes:true,attributeFilter:['class']});
- new MutationObserver(paint).observe(source,{childList:true,characterData:true,subtree:true});
+ const observer=new MutationObserver(paint);
+ observer.observe(source,{childList:true,characterData:true,subtree:true});
  paint();
 }

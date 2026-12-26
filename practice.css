@@ -208,3 +208,13 @@ body:has(.inSolve){overflow:hidden}
 #turnControls:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 4px;font-size:12px;font-variant-numeric:tabular-nums;color:#9fdcff;white-space:pre}
 #playTurns{padding:4px 8px;min-height:26px;min-width:62px;font-size:11px;color:#a5e2ff;background:#102338;border:1px solid #244563;border-radius:7px}
 #playTurns:hover{background:#183751}
+
+#scramble span{white-space:nowrap}
+#scramble [aria-current="step"]{
+ color:#55dcff;background:#087dff36;border-radius:.18em;
+ text-shadow:0 0 .45em #009aff;
+ box-shadow:0 0 0 .09em #087dff36,0 .11em 0 #27caff,0 0 .55em #008aff59
+}
+#turnControls:not([hidden]){gap:6px;flex-wrap:wrap}
+#scramblePreview #turnSpeed{min-height:28px;padding:3px;color:#9fe5ff;cursor:pointer}
+#moveLabel{min-width:74px;text-align:center}
