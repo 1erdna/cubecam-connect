@@ -26,14 +26,6 @@
       {transform:cube.style.transform}
     ],{duration,easing:'cubic-bezier(.22,.8,.22,1)'});
   }
-  function reveal(){
-    animateFrom('rotateX('+(pitch-24)+'deg) rotateY('+(yaw-95)+'deg) scale3d(.8,.8,.8)',580);
-  }
-  // Animate only after new stickers have been painted. Loading text is not a scramble.
-  new MutationObserver(()=>{
-    const text=document.getElementById('scramble').textContent.trim();
-    if(/^[URFDLB]/.test(text) && !document.getElementById('laptop').classList.contains('inSolve'))reveal();
-  }).observe(cube,{childList:true});
   function resetAngle() {
     const from='rotateX('+(HOME.pitch+(pitch-HOME.pitch)%360)+'deg) rotateY('+(HOME.yaw+(yaw-HOME.yaw)%360)+'deg)';
     pitch = HOME.pitch;
@@ -45,7 +37,7 @@
     const is3D = mode.value === '3d';
     reset?.classList.toggle('hidden', !is3D);
     hint?.classList.toggle('hidden', !is3D);
-    if(is3D)reveal();
+
     if (!is3D) {
       motion?.cancel();
       drag = null;
