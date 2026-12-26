@@ -71,20 +71,7 @@ $('event').addEventListener('change',()=>{engine.reset();renderStats();void newS
 // Always use the viewport during solves. Native fullscreen additionally hides
 // browser controls where the start event carries user activation.
 const stage=$('solveStage'), root=document.documentElement;
-let focused=false,phoneFullscreen=false;
-// Only the laptop click supplies user activation. Keep fullscreen through
-// successive wireless solves, leaving existing session fullscreen untouched.
-async function enterPhoneFullscreen(){
-  if(document.fullscreenElement||!root?.requestFullscreen)return;
-  try{
-    await root.requestFullscreen({navigationUI:'hide'});
-    if(document.fullscreenElement!==root)return;
-    if(cameraSource!=='phone'){exitScreen();return;}
-    phoneFullscreen=true;
-  }catch{
-    // The timer still fills the viewport if native fullscreen is denied.
-  }
-}
+let focused=false;
 function requestScreen(element){
   if(document.fullscreenElement||!element?.requestFullscreen)return;
   try{element.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch{}
@@ -99,7 +86,7 @@ function syncFocus(){
   stage.classList.toggle('solving',active);
   $('laptop').classList.toggle('inSolve',active);
   $('manualStopStart').textContent=active?'Stop':'Start';
-  if(active&&cameraSource!=='phone')requestScreen(stage);
+  if(active)requestScreen(stage);
   else if(document.fullscreenElement===stage)exitScreen();
 }
 $('sessionFull').addEventListener('click',()=>{
@@ -107,7 +94,6 @@ $('sessionFull').addEventListener('click',()=>{
   else requestScreen(root);
 });
 document.addEventListener('fullscreenchange',()=>{
-  if(document.fullscreenElement!==root)phoneFullscreen=false;
   $('sessionFull').setAttribute('aria-pressed',String(document.fullscreenElement===root));
   if(!focused&&document.fullscreenElement===stage)exitScreen();
 });
@@ -341,10 +327,6 @@ function selectCameraSource(mode){
   releaseCamera();
   engine.reset();
   cameraSource=mode;
-  if(mode!=='phone'&&phoneFullscreen){
-    phoneFullscreen=false;
-    if(document.fullscreenElement===root)exitScreen();
-  }
   $('localCameraHolder').classList.toggle('hidden',mode!=='local');
   $('phonePairPanel').classList.toggle('hidden',mode!=='phone');
   for(const [button,active] of [['sourceKey',mode==='key'],['sourceLaptop',mode==='local'],['sourcePhone',mode==='phone']]){
@@ -373,10 +355,7 @@ function selectCameraSource(mode){
 }
 $('sourceKey').addEventListener('click',()=>selectCameraSource('key'));
 $('sourceLaptop').addEventListener('click',()=>selectCameraSource('local'));
-$('sourcePhone').addEventListener('click',()=>{
-  selectCameraSource('phone');
-  if(cameraSource==='phone')void enterPhoneFullscreen();
-});
+$('sourcePhone').addEventListener('click',()=>selectCameraSource('phone'));
 $('cameraDevice').addEventListener('change',()=>{if(cameraOn)void startCamera();});
 if(navigator.mediaDevices?.addEventListener){
   navigator.mediaDevices.addEventListener('devicechange',()=>{void listCameraDevices();});
@@ -445,8 +424,10 @@ function accept(c){
     lastSignal=now;
     if(m.type==='cancel')engine.cancelTouch();
     else if(m.type==='pads'&&typeof m.left==='boolean'&&typeof m.right==='boolean'){
-      if(!engine.manual)
+      if(!engine.manual){
         engine.touch(m.left,m.right,m.stamp,now);
+        syncFocus();
+      }
     }
     syncPhase(m.type==='ping');
   });

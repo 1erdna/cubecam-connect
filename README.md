@@ -6,9 +6,9 @@ Press **Space** to start and stop. The timer fills the window during each solve.
 
 ## Phone pads
 
-1. On your laptop, select **Phone pads**. The browser enters fullscreen where supported and stays there between solves. Press **Esc** to leave fullscreen.
+1. On your laptop, select **Phone pads**.
 2. Scan the QR code with your phone’s camera, open the link and turn your phone sideways. The pads connect automatically. If browser controls remain visible, tap **Full screen** where available.
-3. Hold both sides until green. Lift both hands to start and touch both sides to stop.
+3. Hold both sides until green. Lift both hands to start. The timer fills the laptop window until both hands touch down again, then the dashboard returns. Browser controls may stay visible during remote starts.
 
 The laptop saves your time and switches to minutes and seconds at **1:00.00**. Pairing requires internet access and uses touch events only. Spacebar timing and laptop webcam detection are also available.
 
