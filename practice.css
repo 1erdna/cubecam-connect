@@ -2,10 +2,56 @@
 body{
  --line:#b3d8ff24;--muted:#abc1db;--ice:#76daff;
  margin:0;min-height:100vh;color:#f3f8ff;
- background:radial-gradient(ellipse 42% 68% at 65% 12%,#35328d78,transparent 90%),
- radial-gradient(ellipse 54% 72% at 31% 38%,#006b9c69,transparent 85%),
- radial-gradient(ellipse 55% 44% at 59% 100%,#0c43624d,transparent),#070c1a;
- background-attachment:fixed;font-family:Inter,system-ui,sans-serif;
+ background:#02050b;font-family:Inter,system-ui,sans-serif;isolation:isolate;
+}
+/* Two soft light bands travel independently behind the workspace. The
+   gradients stay painted while only the transforms and opacity change. */
+.aurora{
+ position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+ background:radial-gradient(ellipse 70% 75% at 48% 15%,#071d3f,transparent),
+            radial-gradient(ellipse 58% 52% at 82% 95%,#031538,transparent);
+ transition:opacity .35s ease;
+}
+.aurora::before,.aurora::after{
+ content:"";position:absolute;width:95%;height:136%;
+ border-radius:50%;transform-origin:center;
+}
+.aurora::before{
+ left:-39%;top:-49%;
+ background:radial-gradient(ellipse closest-side,transparent 43%,#0037ba16 55%,
+   #0057fd55 66%,#0084ff8c 72%,#00baff99 75%,#0072ff6b 79%,#004bff29 86%,transparent 100%);
+ animation:blueTide 23s ease-in-out -5s infinite alternate;
+}
+.aurora::after{
+ right:-39%;bottom:-52%;
+ background:radial-gradient(ellipse closest-side,transparent 44%,#0039df30 57%,
+   #004eff8c 68%,#038cffb0 73%,#0072ff70 77%,#002aff36 84%,transparent 100%);
+ animation:blueDrift 29s ease-in-out -18s infinite alternate;
+}
+@keyframes blueTide{
+ 0%{transform:translate3d(-8%,13%,0) rotate(-26deg) scale(.96,1.05)}
+ 46%{transform:translate3d(10%,5%,0) rotate(9deg) scale(1.08,.82)}
+ 100%{transform:translate3d(4%,27%,0) rotate(37deg) scale(.78,1.2)}
+}
+@keyframes blueDrift{
+ 0%{transform:translate3d(-14%,-20%,0) rotate(-42deg) scale(.75,1.1)}
+ 55%{transform:translate3d(3%,0,0) rotate(18deg) scale(1.1,.97)}
+ 100%{transform:translate3d(-15%,-3%,0) rotate(49deg) scale(.95,.75)}
+}
+body:has(.inSolve) .aurora{opacity:.27}
+body:has(.inSolve,#pauseMotion:checked) .aurora::before,
+body:has(.inSolve,#pauseMotion:checked) .aurora::after{animation-play-state:paused}
+.motionControl{
+ position:relative;display:grid;place-items:center;width:38px;height:38px;
+ color:var(--muted);background:#0c172a9c;border:1px solid var(--line);border-radius:10px;
+}
+#pauseMotion{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.motionControl:focus-within,.motionControl:hover{color:var(--ice);border-color:var(--ice)}
+.motionControl input:checked+svg .pause,.motionControl input:not(:checked)+svg .play{display:none}
+@media(prefers-reduced-motion:reduce){
+ .aurora::before,.aurora::after{animation:none}
+ .aurora{transition:none}
+ .motionControl{display:none}
 }
 #laptop{width:min(100%,1820px);margin:auto;padding:0 clamp(14px,2.3vw,48px) 32px}
 .topbar,.barEnd,.modes,.wordmark,.sectionTitle,.sequence,.timerActions,#solveStage .padIndicators{display:flex;align-items:center;gap:10px}
@@ -25,7 +71,7 @@ body{
 
 #laptop select option{background:#101b31;color:white}
 .sequence,.glass,#laptop .utilityDisclosure,#inputArea>.panel,#cameraDock{
- background:linear-gradient(125deg,#111e36bf,#0a1124ad);
+ background:linear-gradient(125deg,#0a162cdd,#060d1bd6);
  border:1px solid var(--line);box-shadow:0 12px 35px #0001;border-radius:18px
 }
 .sequence{padding:14px 18px;min-height:80px;margin:6px 0 24px}
@@ -110,11 +156,6 @@ body{
 }
 /* Keep the page background and the existing clock. Fade the workspace
    away on the second hand lift without touching browser fullscreen. */
-body::before{
- content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
- background:radial-gradient(ellipse at 19% 60%,#09c5eb35,transparent 46%),
- radial-gradient(ellipse at 80% 20%,#6855f350,transparent 52%);
-}
 #laptop :is(.topbar,.sequence,.times,.rightSide,.workspaceTools){
  transition:opacity 180ms ease,transform 260ms ease,visibility 0s;
 }
@@ -149,4 +190,7 @@ body:has(.inSolve){overflow:hidden}
  #laptop .workspaceTools summary{padding-inline:10px;gap:5px}
  .modes button{padding:7px 6px}
  .topbar .barEnd{gap:5px}
+ .topbar{gap:8px}
+ .motionControl{width:32px}
+ .topbar select{min-width:0;width:88px}
 }
