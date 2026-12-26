@@ -21,8 +21,8 @@ body{
 #laptop button:hover{border-color:#78caff9c;color:white;background:#224263}
 .modes{padding:4px;gap:3px;border:1px solid var(--line);border-radius:14px;background:#07112299}
 .modes button{background:transparent;border-color:transparent;color:var(--muted);min-height:34px}
-.modes button.active,#sessionFull[aria-pressed=true]{color:#a6e8ff;background:#15476d;border-color:#53caff5c}
-#sessionFull{display:grid;place-items:center;padding:9px}
+.modes button.active{color:#a6e8ff;background:#15476d;border-color:#53caff5c}
+
 #laptop select option{background:#101b31;color:white}
 .sequence,.glass,#laptop .utilityDisclosure,#inputArea>.panel,#cameraDock{
  background:linear-gradient(125deg,#111e36bf,#0a1124ad);
@@ -108,18 +108,43 @@ body{
  #scramblePreview .sectionTitle{width:100%}
  #scramblePreview .cubeStage{width:100%}
 }
-body:has(.inSolve){overflow:hidden}
-#solveStage.solving,#solveStage:fullscreen{
- position:fixed;inset:0;z-index:9999;width:100%;height:100dvh;min-height:0;padding:0;
- background:radial-gradient(ellipse at 50% 45%,#102946,#050b17 72%);
+/* Keep the page background and the existing clock. Fade the workspace
+   away on the second hand lift without touching browser fullscreen. */
+body::before{
+ content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at 19% 60%,#09c5eb35,transparent 46%),
+ radial-gradient(ellipse at 80% 20%,#6855f350,transparent 52%);
 }
-#solveStage.solving #clock{font-size:min(34vw,48dvh);margin:0}
-#solveStage.solving #clock.minuteTime{font-size:min(23vw,46dvh)}
-#solveStage.solving #clock.longTime{font-size:min(19vw,45dvh)}
-#solveStage.solving .padIndicators,#solveStage.solving #phase,#solveStage.solving #resetTimer{display:none}
-#solveStage.solving #help{position:absolute;top:10%;color:var(--muted)}
-#solveStage.solving .timerActions{position:absolute;bottom:7%;margin:0}
-#solveStage.solving #manualStopStart{background:#112642;border:1px solid #355674;color:#d5e7ff}
+#laptop :is(.topbar,.sequence,.times,.rightSide,.workspaceTools){
+ transition:opacity 180ms ease,transform 260ms ease,visibility 0s;
+}
+#laptop.inSolve :is(.topbar,.sequence,.times,.rightSide,.workspaceTools){
+ opacity:0;visibility:hidden;pointer-events:none;transform:translateY(6px) scale(.985);
+ transition:opacity 150ms ease,transform 180ms ease,visibility 0s 150ms;
+}
+body:has(.inSolve){overflow:hidden}
+#solveStage.solving{
+ position:fixed;inset:0;z-index:30;min-height:0;padding:0;
+ background:rgba(3,7,17,.46);animation:shadeIn 230ms ease-out;
+}
+#solveStage.solving #clock{
+ margin:0;font-size:min(24vw,29dvh);line-height:1;color:#c3e5ff;
+ text-shadow:0 0 70px #61bcff24;animation:clockIn 240ms ease-out;
+}
+#solveStage.solving #clock.minuteTime{font-size:min(20vw,29dvh)}
+#solveStage.solving #clock.longTime{font-size:min(17vw,28dvh)}
+#solveStage.solving :is(.padIndicators,#phase,#resetTimer,#help){display:none}
+#solveStage.solving .timerActions{position:absolute;inset:0;margin:0}
+#solveStage.solving #manualStopStart{
+ width:100%;height:100%;opacity:0;cursor:pointer;touch-action:manipulation;
+}
+#solveStage.solving #manualStopStart:focus-visible{opacity:1;width:auto;height:auto;position:absolute;bottom:5%;left:50%;transform:translateX(-50%)}
+@keyframes shadeIn{from{background-color:transparent}}
+@keyframes clockIn{from{transform:translateY(5px) scale(.97)}}
+@media(prefers-reduced-motion:reduce){
+ #laptop.inSolve :is(.topbar,.sequence,.times,.rightSide,.workspaceTools),
+ #solveStage.solving,#solveStage.solving #clock{animation:none;transition:none}
+}
 @media(max-width:400px){
  #laptop .workspaceTools summary{padding-inline:10px;gap:5px}
  .modes button{padding:7px 6px}

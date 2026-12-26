@@ -68,17 +68,9 @@ function recordSolve(ms) {
 const engine=new TimerEngine(recordSolve);
 $('nextScramble').addEventListener('click',()=>{void newScramble();});
 $('event').addEventListener('change',()=>{engine.reset();renderStats();void newScramble();});
-// Always use the viewport during solves. Native fullscreen additionally hides
-// browser controls where the start event carries user activation.
-const stage=$('solveStage'), root=document.documentElement;
+// Focus is a page state. Never change the laptop's browser display mode.
+const stage=$('solveStage');
 let focused=false;
-function requestScreen(element){
-  if(document.fullscreenElement||!element?.requestFullscreen)return;
-  try{element.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch{}
-}
-function exitScreen(){
-  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-}
 function syncFocus(){
   const active=engine.phase==='running';
   if(active===focused)return;
@@ -86,17 +78,8 @@ function syncFocus(){
   stage.classList.toggle('solving',active);
   $('laptop').classList.toggle('inSolve',active);
   $('manualStopStart').textContent=active?'Stop':'Start';
-  if(active)requestScreen(stage);
-  else if(document.fullscreenElement===stage)exitScreen();
+  if(active)document.activeElement?.blur?.();
 }
-$('sessionFull').addEventListener('click',()=>{
-  if(document.fullscreenElement)exitScreen();
-  else requestScreen(root);
-});
-document.addEventListener('fullscreenchange',()=>{
-  $('sessionFull').setAttribute('aria-pressed',String(document.fullscreenElement===root));
-  if(!focused&&document.fullscreenElement===stage)exitScreen();
-});
 function manual(){
   engine.manualToggle(performance.now());
   syncFocus();
