@@ -1,0 +1,122 @@
+/* Cube Lab practice workspace */
+body{
+ --line:#b3d8ff24;--muted:#abc1db;--ice:#76daff;
+ margin:0;min-height:100vh;color:#f3f8ff;
+ background:radial-gradient(ellipse 42% 68% at 65% 12%,#35328d78,transparent 90%),
+ radial-gradient(ellipse 54% 72% at 31% 38%,#006b9c69,transparent 85%),
+ radial-gradient(ellipse 55% 44% at 59% 100%,#0c43624d,transparent),#070c1a;
+ background-attachment:fixed;font-family:Inter,system-ui,sans-serif;
+}
+#laptop{width:min(100%,1820px);margin:auto;padding:0 clamp(14px,2.3vw,48px) 32px}
+.topbar,.barEnd,.modes,.wordmark,.sectionTitle,.sequence,.timerActions,#solveStage .padIndicators{display:flex;align-items:center;gap:10px}
+.topbar{display:grid;grid-template-columns:1fr auto 1fr;min-height:82px;gap:16px}
+.wordmark{font-size:23px;font-weight:740;letter-spacing:-1px;gap:4px}
+.wordmark svg{margin-right:7px}
+.wordmark b{color:var(--ice)}
+.barEnd{justify-content:end}
+.topbar button,.topbar select,.sequence button,.timerActions button,#clearHistory,#scramblePreview select,#resetCubeOrbit{
+ background:#0c172a9c;border:1px solid var(--line);color:#d5e7ff;border-radius:10px;
+ box-shadow:none;min-height:38px;padding:8px 14px;font:600 13px system-ui;text-transform:none;letter-spacing:0;cursor:pointer
+}
+#laptop button:hover{border-color:#78caff9c;color:white;background:#224263}
+.modes{padding:4px;gap:3px;border:1px solid var(--line);border-radius:14px;background:#07112299}
+.modes button{background:transparent;border-color:transparent;color:var(--muted);min-height:34px}
+.modes button.active,#sessionFull[aria-pressed=true]{color:#a6e8ff;background:#15476d;border-color:#53caff5c}
+#sessionFull{display:grid;place-items:center;padding:9px}
+#laptop select option{background:#101b31;color:white}
+.sequence,.glass,#laptop .utilityDisclosure,#inputArea>.panel,#cameraDock{
+ background:linear-gradient(125deg,#111e36bf,#0a1124ad);
+ border:1px solid var(--line);box-shadow:0 12px 35px #0001;border-radius:18px
+}
+.sequence{padding:14px 18px;min-height:80px;margin:6px 0 24px}
+#scramble{flex:1;text-align:center;text-wrap:balance;word-spacing:.32em;letter-spacing:.005em;font:600 clamp(19px,1.94vw,34px)/1.52 ui-monospace,Consolas,monospace}
+#nextScramble{font-size:24px;padding:0;width:40px;color:var(--ice);flex:none}
+.practiceGrid{display:grid;grid-template-columns:minmax(244px,20vw) minmax(0,1fr) minmax(244px,20vw);align-items:start;gap:clamp(12px,1.6vw,34px)}
+.glass{padding:18px}
+.sectionTitle{justify-content:space-between;gap:4px;font-size:12px;color:var(--muted)}
+#laptop h2{font:650 14px system-ui;letter-spacing:.01em;color:#e7f3ff;text-transform:none;margin:0}
+#solveCount{color:var(--ice)}
+.times{display:flex;flex-direction:column;min-height:clamp(355px,56vh,660px)}
+#history{margin:16px 0;flex:1;max-height:54vh;min-height:220px;scrollbar-width:thin}
+#history li{padding:10px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+#history li span{font:650 15px ui-monospace,monospace;color:#edf6ff}
+#history li:first-child span{color:var(--ice)}
+#history li:only-child:not(:has(span)){border:none;text-align:center;padding-top:75px}
+#clearHistory{align-self:center;color:var(--muted);border:none;background:transparent;font-size:12px}
+.rightSide,.middle{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.metrics div{background:#91baff0c;border-radius:10px;padding:8px 10px;font-size:11px;color:var(--muted)}
+.metrics strong{display:block;font-size:clamp(15px,1.2vw,21px);color:#edf6ff;font-variant-numeric:tabular-nums}
+.metrics div:first-child strong{color:var(--ice)}
+#solveStage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:clamp(315px,44vh,570px);padding:22px 0;text-align:center;container-type:inline-size}
+#phase{color:var(--ice);font:650 11px system-ui;letter-spacing:.2em;text-transform:uppercase}
+#clock{font:600 min(30cqw,29vh)/1.06 'Space Grotesk',system-ui,sans-serif;letter-spacing:-.055em;font-variant-numeric:tabular-nums;white-space:nowrap;margin:10px 0 16px;color:#eef8ff;text-shadow:0 4px 55px #52baff30}
+#clock.minuteTime{font-size:min(23cqw,27vh)}
+#clock.longTime{font-size:min(19cqw,25vh)}
+#clock.ready{color:#55edbd}
+#clock.arming{color:#ffcb87}
+#help{font-size:14px;color:#c0d4ef}
+#solveStage .padIndicators{margin:12px 0 0;gap:20px;font-size:11px;color:var(--muted)}
+#solveStage .padIndicators .on{color:#50efbf}
+#laptop[data-input=key] .padIndicators{display:none}
+.timerActions{margin-top:20px}
+#manualStopStart{min-width:100px;background:#8adfff;color:#061a2c;border-color:transparent}
+#manualStopStart:hover{background:#b1ecff;color:#061a2c}
+#laptop .workspaceTools{width:min(100%,490px);margin:0 auto;padding:0;border:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+#laptop .workspaceTools details{border-radius:13px;min-width:0}
+#laptop .workspaceTools details[open]{grid-column:1/-1}
+#laptop .workspaceTools summary{padding:13px 16px}
+#scramblePreview .cubeStage,#scramblePreview .cube3dStage{min-height:186px;background:none;border:none}
+#scramble3D{--cube-size:100px}
+#scramblePreview .cubeViewControls{display:flex;gap:4px}
+#scramblePreview select,#resetCubeOrbit{font-size:11px;min-height:30px;padding:5px}
+#scrambleNet{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,1fr);width:min(100%,240px);aspect-ratio:4/3;gap:3px}
+#scramblePreview .cubeFace{min-width:0;min-height:0}
+#scrambleVisualHint,.dockTop,#padGuide,#linkStatus{display:none}
+#cubeOrbitHint{font-size:11px;margin:0;text-align:center;color:var(--muted)}
+#cameraDock{position:static;padding:10px}
+#inputArea{min-width:0}
+#inputArea .panel{padding:14px}
+#laptop:not([data-input=key]) #inputArea{order:-1}
+#phonePairPanel .pairQr canvas{width:min(100%,190px)}
+#laptop[data-input=phone] #phonePairPanel:has(.pairQr.hidden) #hostHint{margin-top:5px}
+@media(max-width:940px){
+ .practiceGrid{grid-template-columns:minmax(0,1fr) 260px}
+ .middle{grid-row:1;grid-column:1}
+ .rightSide{grid-area:1/2/3/3}
+ .times{min-height:0}
+ #history{min-height:0;flex:auto;max-height:200px}
+ #history li:only-child:not(:has(span)){padding-top:8px}
+ .topbar{grid-template-columns:1fr auto;gap:12px;padding:16px 0}
+ .modes{grid-row:2;grid-column:1/-1;justify-self:center}
+}
+@media(max-width:660px){
+ .practiceGrid{display:flex;flex-direction:column;gap:16px}
+ .practiceGrid>*{width:100%}
+ .middle{order:-2}
+ .rightSide{order:-1}
+ #solveStage{min-height:245px;padding:8px 0}
+ .wordmark{font-size:19px}
+ .wordmark svg{width:26px}
+ .sequence{margin:0 0 12px;padding:12px;gap:6px}
+ #scramble{font-size:17px;word-spacing:.12em}
+ .modes button,.topbar select{padding:7px 10px;font-size:12px}
+ .metrics{grid-template-columns:repeat(4,1fr);gap:4px}
+ .metrics div{padding:6px 3px;text-align:center}
+ .metrics strong{font-size:clamp(11px,3.5vw,16px)}
+ #scramblePreview{display:grid;justify-items:center}
+ #scramblePreview .sectionTitle{width:100%}
+ #scramblePreview .cubeStage{width:100%}
+}
+body:has(.inSolve){overflow:hidden}
+#solveStage.solving,#solveStage:fullscreen{
+ position:fixed;inset:0;z-index:9999;width:100%;height:100dvh;min-height:0;padding:0;
+ background:radial-gradient(ellipse at 50% 45%,#102946,#050b17 72%);
+}
+#solveStage.solving #clock{font-size:min(34vw,48dvh);margin:0}
+#solveStage.solving #clock.minuteTime{font-size:min(23vw,46dvh)}
+#solveStage.solving #clock.longTime{font-size:min(19vw,45dvh)}
+#solveStage.solving .padIndicators,#solveStage.solving #phase,#solveStage.solving #resetTimer{display:none}
+#solveStage.solving #help{position:absolute;top:10%;color:var(--muted)}
+#solveStage.solving .timerActions{position:absolute;bottom:7%;margin:0}
+#solveStage.solving #manualStopStart{background:#112642;border:1px solid #355674;color:#d5e7ff}

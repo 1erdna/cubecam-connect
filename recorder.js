@@ -113,6 +113,8 @@ function cameraFrame(x,y,w,h) {
     }catch(err){
       label('Camera frame temporarily unavailable',x+w/2,y+h/2,{size:13,align:'center'});
     }
+  } else if(rec('sourceKey')?.classList.contains('active')){
+    label('SPACE',x+w/2,y+h/2,{size:26,bold:true,color:c.bright,align:'center'});
   } else if(!usingLocal){
     ['leftStatus','rightStatus'].forEach((id,i)=>{
       const active=rec(id).classList.contains('on');
@@ -169,7 +171,7 @@ function drawStudio() {
   label('03  /  TIMER INPUT',842,145,{size:14,bold:true,color:c.blue});
   label(rec('dockMode')?.textContent||'LIVE CAMERA',1208,145,{size:11,align:'right'});
   cameraFrame(842,164,366,256);
-  label('Blue zones show hand placement',842,458,{size:13});
+  label(rec('help').textContent,842,458,{size:13});
 
   panel(818,508,414,134);
   label('04  /  SESSION STATISTICS',842,537,{size:14,bold:true,color:c.blue});

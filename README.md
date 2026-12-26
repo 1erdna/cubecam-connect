@@ -2,9 +2,11 @@
 
 [Open Cube Lab](https://1erdna.github.io/cubecam-connect/) for speedcubing practice with 2×2 and 3×3 scrambles, interactive previews, session statistics and local replays.
 
+Press **Space** to start and stop. The timer fills the window during each solve. Use the expand button to keep the entire session in fullscreen, including phone and webcam solves.
+
 ## Phone pads
 
-1. On your laptop, select **Open timer → Phone pads**.
+1. On your laptop, select **Phone pads**.
 2. Scan the QR code with your phone’s camera, open the link and turn your phone sideways. The pads connect automatically. If browser controls remain visible, tap **Full screen** where available.
 3. Hold both sides until green. Lift both hands to start and touch both sides to stop.
 

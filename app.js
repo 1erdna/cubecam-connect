@@ -4,24 +4,10 @@ import { TimerEngine } from './timer-engine.mjs?v=pads-1';
 import { HandRestDetector } from './hand-rest-detector.mjs?v=pads-1';
 
 const $ = (id) => document.getElementById(id);
-const params = new URLSearchParams(location.search);
+
 const codeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const storageKey = 'cubecam-connect-solves-v1';
 function setStatus(label, good=false) { $('linkStatus').textContent='● '+label; $('linkStatus').classList.toggle('good',good); }
-function showMode(mode) {
-  for (const id of ['choose','laptop']) $(id).classList.toggle('hidden',id!==mode);
-  $('linkStatus').classList.remove('hidden');
-  setStatus('Not paired');
-  if (mode==='laptop') {
-    // Use the built-in webcam setup first; phone pairing remains one click away.
-    if(cameraSource!=='local')selectCameraSource('local');
-    renderStats();void newScramble();
-  }
-  history.replaceState(null,'',location.pathname+'?mode=laptop');
-}
-$('chooseLaptop').onclick=()=>showMode('laptop');
-$('choosePhone').onclick=()=>location.assign('phone.html');
-$('changeLaptop').onclick=()=>location.assign(location.pathname);
 let cameraSource=null;
 function generateCode() {
   const b = new Uint8Array(8); crypto.getRandomValues(b);
@@ -82,15 +68,55 @@ function recordSolve(ms) {
 const engine=new TimerEngine(recordSolve);
 $('nextScramble').addEventListener('click',()=>{void newScramble();});
 $('event').addEventListener('change',()=>{engine.reset();renderStats();void newScramble();});
-$('manualStopStart').addEventListener('click',()=>engine.manualToggle(performance.now()));
+// Always use the viewport during solves. Native fullscreen additionally hides
+// browser controls where the start event carries user activation.
+const stage=$('solveStage'), root=document.documentElement;
+let focused=false;
+function requestScreen(element){
+  if(document.fullscreenElement||!element?.requestFullscreen)return;
+  try{element.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch{}
+}
+function exitScreen(){
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+}
+function syncFocus(){
+  const active=engine.phase==='running';
+  if(active===focused)return;
+  focused=active;
+  stage.classList.toggle('solving',active);
+  $('laptop').classList.toggle('inSolve',active);
+  $('manualStopStart').textContent=active?'Stop':'Start';
+  if(active)requestScreen(stage);
+  else if(document.fullscreenElement===stage)exitScreen();
+}
+$('sessionFull').addEventListener('click',()=>{
+  if(document.fullscreenElement)exitScreen();
+  else requestScreen(root);
+});
+document.addEventListener('fullscreenchange',()=>{
+  $('sessionFull').setAttribute('aria-pressed',String(document.fullscreenElement===root));
+  if(!focused&&document.fullscreenElement===stage)exitScreen();
+});
+function manual(){
+  engine.manualToggle(performance.now());
+  syncFocus();
+}
+$('manualStopStart').addEventListener('click',manual);
 $('resetTimer').addEventListener('click',()=>engine.reset());
 $('clearHistory').addEventListener('click',()=>{
   if(!confirm('Delete all times saved on this laptop?'))return;
   records=[];try{localStorage.setItem(storageKey,'[]');}catch{}renderStats();
 });
+// Mouse selections should not steal the next Space press from the timer.
+document.addEventListener('click',e=>{
+  if(e.detail>0)e.target.closest('button,summary')?.blur();
+});
+$('event').addEventListener('change',()=>$('event').blur());
 document.addEventListener('keydown',e=>{
-  if(e.code!=='Space' || e.repeat || $('laptop').classList.contains('hidden') || ['INPUT','TEXTAREA','BUTTON','SELECT'].includes(document.activeElement?.tagName))return;
-  e.preventDefault();engine.manualToggle(performance.now());
+  if(e.code!=='Space'||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(!focused&&['INPUT','TEXTAREA','SELECT','SUMMARY','BUTTON'].includes(document.activeElement?.tagName))return;
+  e.preventDefault();
+  if(!e.repeat)manual();
 });
 function laptopLoop(now) {
   if(cameraSource==='phone') checkLink(now);
@@ -101,11 +127,14 @@ function laptopLoop(now) {
   $('rightStatus').textContent=engine.right?'RIGHT · RESTING':'RIGHT · OFF';
   const phase=engine.phase;
   const phrases={idle:['HANDS DOWN','Place both hands in the zones.'],arming:['HOLD','Keep both hands still.'],ready:['READY','Lift hands to start.'],running:['SOLVING','Rest both hands to stop.'],stopped:['SAVED','Ready for the next solve.']};
+  if(cameraSource==='key')phrases.idle=['Ready','Press Space to start'];
   if(cameraSource==='phone'){
     phrases.idle=['PHONE PADS',connection?.open?'Place a hand on each pad.':'Pair your phone or press Space to start.'];
     phrases.running[1]=engine.manual||!connection?.open?'Press Space to stop.':'Touch both pads to stop.';
     syncPhase();
   }
+  if(engine.manual)phrases.running[1]='Press Space to stop';
+  syncFocus();
   $('phase').textContent=phase==='running'&&engine.stopConfirmAt!==null
     ?'CONFIRMING HAND PLACEMENT':phrases[phase][0];
   $('help').textContent=phase==='running'&&engine.stopConfirmAt!==null
@@ -292,7 +321,7 @@ async function listCameraDevices(){
   }
 }
 function selectCameraSource(mode){
-  if(!['phone','local'].includes(mode)||mode===cameraSource)return;
+  if(!['key','phone','local'].includes(mode)||mode===cameraSource)return;
   if(engine.phase==='running'&&!confirm('Switch inputs and discard the current unfinished solve?'))return;
   closeHost();
   releaseCamera();
@@ -300,11 +329,13 @@ function selectCameraSource(mode){
   cameraSource=mode;
   $('localCameraHolder').classList.toggle('hidden',mode!=='local');
   $('phonePairPanel').classList.toggle('hidden',mode!=='phone');
-  for(const [button,active] of [['sourceLaptop',mode==='local'],['sourcePhone',mode==='phone']]){
+  for(const [button,active] of [['sourceKey',mode==='key'],['sourceLaptop',mode==='local'],['sourcePhone',mode==='phone']]){
     $(button).classList.toggle('active',active);
     $(button).setAttribute('aria-pressed',String(active));
   }
-  $('cameraDock').classList.toggle('hidden',mode==='phone');
+  $('cameraDock').classList.toggle('hidden',mode!=='local');
+  $('inputArea').classList.toggle('hidden',mode==='key');
+  $('laptop').dataset.input=mode;
   $('padGuide').classList.toggle('hidden',mode!=='phone');
   engine.setStopProfile(mode==='phone'?'touch':'strict');
   if(mode==='local'){
@@ -314,12 +345,15 @@ function selectCameraSource(mode){
     setStatus('Laptop camera selected');
     $('dockMode').textContent='LAPTOP · DIRECT';
     $('dockSubtitle').textContent='Live webcam';
-  }else{
+  }else if(mode==='phone'){
     setStatus('Phone pads selected');
     $('dockMode').textContent='PHONE PADS';
     startHost();
+  }else{
+    $('dockMode').textContent='KEYBOARD';
   }
 }
+$('sourceKey').addEventListener('click',()=>selectCameraSource('key'));
 $('sourceLaptop').addEventListener('click',()=>selectCameraSource('local'));
 $('sourcePhone').addEventListener('click',()=>selectCameraSource('phone'));
 $('cameraDevice').addEventListener('change',()=>{if(cameraOn)void startCamera();});
@@ -426,4 +460,5 @@ function startHost(){
   });
 }
 $('hostButton').onclick=startHost;
-if(params.get('mode')==='laptop')showMode('laptop');
+selectCameraSource('key');
+void newScramble();

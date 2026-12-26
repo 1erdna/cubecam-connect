@@ -19,11 +19,16 @@ class Peer extends EventEmitter{
  destroy(){this.c?.close()}
 }
 function run(filename,search,screen){
- const el=()=>({value:'333',dataset:{},classList:{toggle(){},remove(){},add(){}},addEventListener(k,f){this[k]=f},getContext(){return {clearRect(){},fillRect(){}}},append(){},replaceChildren(){},pause(){},setAttribute(){},blur(){},setPointerCapture(){}});
+ const el=()=>({value:'333',dataset:{},classList:{toggle(name,on){this[name]=on},remove(){},add(){}},addEventListener(k,f){this[k]=f},getContext(){return {clearRect(){},fillRect(){}}},append(){},replaceChildren(){},pause(){},setAttribute(){},blur(){},setPointerCapture(){}});
  const nodes={};
  for(const m of read(filename+'.html','utf8').matchAll(/ id="([^"]+)"/g))nodes[m[1]]={...el(),id:m[1]};
  if(filename==='phone')nodes.mat.hidden=true;
  const ctx={location:{search,pathname:'/',href:'https://1erdna.github.io/cubecam-connect/'+search},URL,pairingLink,renderPairingQr(canvas,url){canvas.link=url;renderPairingQr(canvas,url)},history:{replaceState(){}},display,TimerEngine,HandRestDetector,URLSearchParams,Peer,console,crypto,performance:{now:()=>time},navigator:{},requestAnimationFrame:f=>frame=f,setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){},addEventListener(){},matchMedia:()=>({matches:true,addEventListener(){}}),document:{getElementById:id=>nodes[id],createElement:el,addEventListener(){},querySelectorAll:()=>[nodes.left,nodes.right]}};
+ if(filename==='index'){
+   nodes.solveStage.requestFullscreen=async()=>{ctx.document.fullscreenElement=nodes.solveStage};
+   ctx.document.exitFullscreen=async()=>{ctx.document.fullscreenElement=null};
+   nodes.page=ctx.document;
+ }
  if(screen){
    ctx.matchMedia=()=>screen;
    nodes.mat.requestFullscreen=async()=>{
@@ -74,9 +79,12 @@ assert.equal(p.mat.dataset.phase,'ready');
 await touch('left',2,'up');time+=1200;
 await touch('right',3);
 assert.equal(p.mat.dataset.phase,'running');
+assert.equal(d.solveStage.classList.solving,true);
 await touch('left',1);
 assert.equal(d.solveCount.textContent,'1');
 assert.equal(d.clock.textContent,'1.22');
+assert.equal(d.solveStage.classList.solving,false);
+assert.equal(d.page.fullscreenElement,null);
 p.exit.onclick();await flush();
 assert.equal(d.peerState.textContent,'Disconnected');
 assert.equal(screen.exits,2);
@@ -85,6 +93,14 @@ await flush();
 assert.equal(screen.requests,4);
 assert.equal(again.fullscreen.hidden,true);
 again.exit.onclick();await flush();
-d.sourceLaptop.click();d.manualStopStart.click();time+=1500;d.manualStopStart.click();
+d.sourceLaptop.click();d.manualStopStart.click();
+assert.equal(d.page.fullscreenElement,d.solveStage);
+time+=1500;d.manualStopStart.click();
 assert.equal(d.solveCount.textContent,'2');
+assert.equal(d.page.fullscreenElement,null);
+d.solveStage.requestFullscreen=async()=>{throw new Error('Denied')};
+d.manualStopStart.click();await flush();
+assert.equal(d.solveStage.classList.solving,true);
+d.manualStopStart.click();
+assert.equal(d.solveStage.classList.solving,false);
 console.log('Automatic QR-link pairing, multi-pointer, stop, exit, manual passed');
