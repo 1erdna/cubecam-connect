@@ -1,6 +1,8 @@
 # 1ERDNA Cube Lab
 
-[Open Cube Lab](https://1erdna.github.io/cubecam-connect/) for speedcubing practice with 2×2 and 3×3 scrambles, interactive previews, session statistics and local replays.
+[Open Cube Lab](https://1erdna.github.io/cubecam-connect/) for speedcubing practice with 2×2 through 5×5, Mirror Cube and Pyraminx. Each puzzle has its own solve history and averages.
+
+Follow the highlighted moves at 0.25× to 2× speed. **Rw** turns the two right layers together. Lowercase Pyraminx moves turn only the tips. Mirror Cube uses 3×3 notation.
 
 Press **Space** to start and stop. During a solve the dashboard fades away, leaving the clock centered in the current tab. Press **Space** or tap the clock to stop.
 

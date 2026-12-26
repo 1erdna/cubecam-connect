@@ -99,7 +99,7 @@ if(list){
   const info=document.createElement('div');info.className='replayInfo';
   const title=document.createElement('strong');title.textContent=item.name;
   const meta=document.createElement('span');
-  meta.textContent=new Date(item.savedAt).toLocaleString()+' · '+(item.event==='222'?'2×2':'3×3')+' · '+formatSize(item.size);
+  meta.textContent=new Date(item.savedAt).toLocaleString()+' · '+(Array.from(document.getElementById('event').options).find(o=>o.value===item.event)?.textContent||'3×3 cube')+' · '+formatSize(item.size);
   info.append(title,meta);
   const buttons=document.createElement('div');buttons.className='replayActions';
   buttons.append(

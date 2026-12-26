@@ -9,16 +9,16 @@
   <link rel="stylesheet" href="enhancements.css?v=orbit-20261014-v1">
   <link rel="stylesheet" href="brand-v4.css?v=brand-20261014-v1">
   <link rel="stylesheet" href="minimal-v5.css?v=landscape-1">
-  <link rel="stylesheet" href="practice.css?v=follow-1">
+  <link rel="stylesheet" href="practice.css?v=puzzles-1">
   <script>if(new URLSearchParams(location.search).get("mode")==="phone") location.replace("phone.html"+location.search)</script>
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-  <script type="module" src="app.js?v=focus-1"></script>
+  <script type="module" src="app.js?v=puzzles-1"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=locked-20261014-v1">
   <script type="module" src="recorder.js?v=studio-2"></script>
-  <script type="module" src="cube-preview.js?v=follow-1"></script>
+  <script type="module" src="cube-preview.js?v=puzzles-1"></script>
   <script defer src="cube-orbit.js?v=turns-1"></script>
-  <script type="module" src="replay-gallery.js?v=studio-20261014-v1"></script>
+  <script type="module" src="replay-gallery.js?v=puzzles-1"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
@@ -38,7 +38,14 @@
           <path class="play" d="M4 2l11 7-11 7z"/>
         </svg>
       </label>
-      <select id="event" aria-label="Cube size"><option value="333">3×3 cube</option><option value="222">2×2 cube</option></select>
+      <select id="event" aria-label="Puzzle">
+        <option value="222">2×2 cube</option>
+        <option value="333" selected>3×3 cube</option>
+        <option value="444">4×4 cube</option>
+        <option value="555">5×5 cube</option>
+        <option value="mirror">Mirror Cube</option>
+        <option value="pyram">Pyraminx</option>
+      </select>
     </div>
   </header>
   <section class="sequence" aria-label="Scramble">
@@ -167,10 +174,10 @@
 
       </div>
       <div id="scramblePreview" class="glass">
-        <div class="sectionTitle"><h2>Cube</h2>
+        <div class="sectionTitle"><h2>Preview</h2>
           <div class="cubeViewControls">
                 <select id="scrambleViewMode" aria-label="Scramble preview style">
-                  <option value="2d">2D cube net</option><option value="3d" selected>3D cube</option>
+                  <option value="2d">2D net</option><option value="3d" selected>3D view</option>
                 </select>
                 <button type="button" class="cubeOrbitReset hidden" id="resetCubeOrbit" title="Restore the default 3D cube angle">↺ Reset</button>
               </div>
@@ -179,6 +186,7 @@
               <div class="scrambleNet" id="scrambleNet" aria-label="Cube faces after scramble"></div>
               <div class="cube3dStage hidden"><div class="scramble3D" id="scramble3D" aria-label="Three-dimensional scrambled cube"></div></div>
             </div>
+            <p id="mirrorNote" hidden>Colors show original faces on the 3×3 net.</p>
             <div id="turnControls" hidden>
               <span id="moveLabel"></span>
               <select id="turnSpeed" aria-label="Scramble playback speed" title="Scramble playback speed">

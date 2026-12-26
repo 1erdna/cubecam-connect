@@ -37,22 +37,42 @@ function renderStats() {
 }
 function randomIndex(n) {const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}
 function randomMoves(event) {
+  const pick=items=>items[randomIndex(items.length)];
+  if(event==='pyram'){
+    const vertices=['U','L','R','B'];
+    let last;
+    const moves=Array.from({length:11},()=>{
+      last=pick(vertices.filter(v=>v!==last));
+      return last+pick(['',"'"]);
+    });
+    for(const v of vertices){
+      const tip=v.toLowerCase();
+      const move=pick(['',tip,tip+"'"]);
+      if(move)moves.push(move);
+    }
+    return moves.join(' ');
+  }
   const faces=event==='222'?['U','R','F']:['U','D','R','L','F','B'];
+  if(event==='444')faces.push('Uw','Rw','Fw');
+  if(event==='555')faces.push('Uw','Dw','Rw','Lw','Fw','Bw');
   const axes={U:0,D:0,R:1,L:1,F:2,B:2};
-  const endings=['',"'",'2'];let last=-1;
-  return Array.from({length:event==='222'?11:25},()=>{
-    const options=faces.filter(f=>axes[f]!==last);const f=options[randomIndex(options.length)];
-    last=axes[f];return f+endings[randomIndex(3)];
+  const count={222:11,444:40,555:60}[event]||25;
+  let last;
+  return Array.from({length:count},()=>{
+    const face=pick(faces.filter(f=>axes[f[0]]!==last));
+    last=axes[face[0]];
+    return face+pick(['',"'",'2']);
   }).join(' ');
 }
 async function newScramble() {
   const job=++scrambleGeneration,event=$('event').value;
+  scrambleText='';
   $('scramble').textContent='Generating scramble…';
   try {
     if(!scrambleModule) scrambleModule=await import('https://cdn.cubing.net/v0/js/cubing/scramble');
-    const alg=await scrambleModule.randomScrambleForEvent(event);
+    const alg=await scrambleModule.randomScrambleForEvent(event==='mirror'?'333':event);
     if(job!==scrambleGeneration)return;
-    scrambleText=alg.toString();$('scrambleHint').textContent='cubing.js · Random-state scramble';
+    scrambleText=alg.toString();$('scrambleHint').textContent='cubing.js scramble';
   } catch(err) {
     if(job!==scrambleGeneration)return;
     scrambleText=randomMoves(event);

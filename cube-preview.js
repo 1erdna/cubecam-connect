@@ -1,3 +1,4 @@
+import {isPyramidTurn,pyramidMoves,pyramidState,turnPyramid,buildPyramid} from './pyraminx.mjs?v=1';
 // Original cube-facelet visualization for Cube Lab. No external code or packages.
 const FACE_ORDER=['U','L','F','R','B','D'];
 const PALETTE={U:'#f3f8ff',D:'#f8d751',F:'#2ed19a',B:'#489bff',L:'#ffab53',R:'#f36677'};
@@ -7,12 +8,12 @@ const META={
  R:{axis:0,layer:1},L:{axis:0,layer:-1},
  F:{axis:2,layer:1},B:{axis:2,layer:-1}
 };
-const isTurn=token=>/^[URFDLB](2'?|')?$/.test(token);
+const isTurn=token=>/^[URFDLB]w?(2'?|')?$/.test(token);
 function parseMoves(algorithm){
  return String(algorithm).trim().split(/\s+/).filter(isTurn).map(token=>{
   const {axis,layer}=META[token[0]];
   const quarters=token.includes('2')?2:token.endsWith("'")?-1:1;
-  return {token,axis,layer,turn:-layer*quarters};
+  return {token,axis,layer,width:token.includes('w')?2:1,turn:-layer*quarters};
  });
 }
 const facesPos=(face,row,col,size)=>{
@@ -40,9 +41,13 @@ function solved(size){
  }
  return stickers;
 }
-function applyMove(stickers,size,{axis,layer,turn}){
+function inSlice(p,size,{axis,layer,width}){
+ return p[axis]*layer>=size-1-2*(width-1);
+}
+function applyMove(stickers,size,move){
+ const {axis,turn}=move;
  for(const sticker of stickers){
-  if(sticker.p[axis]!==layer*(size-1))continue;
+  if(!inSlice(sticker.p,size,move))continue;
   for(let k=0;k<Math.abs(turn);k++){
    sticker.p=rotate(sticker.p,axis,Math.sign(turn));
    sticker.n=rotate(sticker.n,axis,Math.sign(turn));
@@ -99,21 +104,90 @@ function buildCube(shape,size){
  function draw(colors){
   for(const {node,face,i} of tiles)node.style.backgroundColor=PALETTE[colors[face][i]];
  }
- function animate({axis,layer,turn,token}){
+ function animate(move){
+  const {width,token}=move;
   for(const {p,node} of tiles){
-   const parent=p[axis]===layer*(size-1)?slice:shape;
+   const parent=inSlice(p,size,move)?slice:shape;
    if(node.parentNode!==parent)parent.append(node);
   }
   // Cap both sides of the cut so no light shows through mid-turn.
-  const cap=orientation[token[0]]+' translateZ(calc(var(--cube-size)/2 - var(--pitch)))';
+  const cap=orientation[token[0]]+' translateZ(calc(var(--cube-size)/2 - '+width+' * var(--pitch)))';
   shape.style.setProperty('--cut',cap);
+  return rotateSlice(slice,move);
+ }
+ return {draw,animate};
+}
+
+function rotateSlice(slice,{axis,turn}){
   // Reflecting world Y into downward CSS Y reverses X and Z rotations.
   const degrees=90*turn*(axis===1?1:-1);
   const rotateBy=a=>'rotate'+'XYZ'[axis]+'('+a+'deg)';
   return slice.animate([{transform:rotateBy(0)},{transform:rotateBy(degrees)}],
    {duration:Math.abs(turn)===2?420:300,easing:'cubic-bezier(.35,0,.2,1)',fill:'forwards'});
+}
+
+// Six different distances from the core to the outside of the mirror blocks.
+// Rotate both the offset and the dimensions of each block with the layer.
+export function mirrorState(){
+ const widths=[[12,25,38],[33,25,17],[21,25,29]];
+ const blocks=[];
+ for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
+  if(!x&&!y&&!z)continue;
+  const p=[x,y,z].map(k=>k*2);
+  const dims=p.map((k,i)=>widths[i][1+k/2]);
+  const center=p.map((k,i)=>Math.sign(k)*(25+dims[i])/2);
+  blocks.push({p,dims,center});
  }
- return {draw,animate};
+ return blocks;
+}
+function turnMirror(blocks,move){
+ const {axis,turn}=move;
+ for(const block of blocks){
+  if(!inSlice(block.p,3,move))continue;
+  for(let i=0;i<Math.abs(turn);i++){
+   block.p=rotate(block.p,axis,Math.sign(turn));
+   block.center=rotate(block.center,axis,Math.sign(turn));
+   block.dims=rotate(block.dims,axis,1).map(Math.abs);
+  }
+ }
+}
+function buildMirror(shape){
+ const slice=document.createElement('div');
+ slice.className='turnSlice';
+ const panels=mirrorState().map(()=>FACE_ORDER.map(face=>{
+  const node=document.createElement('span');
+  node.className='mirrorTile';
+  return node;
+ }));
+ shape.replaceChildren(slice,...panels.flat());
+ let current;
+ return {
+  draw(blocks){
+   current=blocks;
+   blocks.forEach(({p,dims,center},i)=>FACE_ORDER.forEach((face,j)=>{
+    const {axis,layer}=META[face],node=panels[i][j];
+    const w=dims[axis===0?2:0],height=dims[axis===1?2:1];
+    const [x,y,z]=center;
+    node.classList.toggle('silver',p[axis]===2*layer);
+    node.style.width=w+'px';
+    node.style.height=height+'px';
+    node.style.transform='translate(-50%,-50%) translate3d('+x+'px,'+(-y)+'px,'+z+'px) '+
+     orientation[face]+' translateZ('+dims[axis]/2+'px)';
+   }));
+  },
+  animate(move){
+   current.forEach(({p},i)=>{
+    const parent=inSlice(p,3,move)?slice:shape;
+    for(const node of panels[i])if(node.parentNode!==parent)parent.append(node);
+   });
+   return rotateSlice(slice,move);
+  }
+ };
+}
+export function mirrorAfter(moves){
+ const blocks=mirrorState();
+ for(const move of parseMoves(moves))turnMirror(blocks,move);
+ return blocks;
 }
 
 const preview=globalThis.document?.getElementById('scramblePreview');
@@ -133,7 +207,7 @@ if(preview){
   if(motion)motion.updatePlaybackRate(Number(speed.value));
   try{localStorage.setItem(speedKey,speed.value)}catch{}
  });
- let size,moves,finalFaces,cube,motion,active;
+ let size,moves,finalFaces,cube,motion,active,pyramid,mirror;
  function mark(node){
   active?.removeAttribute('aria-current');
   active=node;
@@ -142,7 +216,7 @@ if(preview){
  function wrapMoves(text){
   // Keep whitespace and plain text intact for copying and recording.
   const nodes=text.split(/(\s+)/).map(token=>{
-   if(!isTurn(token))return token;
+   if(!(pyramid?isPyramidTurn:isTurn)(token))return token;
    const span=document.createElement('span');
    span.textContent=token;
    return span;
@@ -163,13 +237,14 @@ if(preview){
   finish();
   const threeD=mode.value==='3d';
   net.classList.toggle('hidden',threeD);
+  byId('mirrorNote').hidden=threeD || !mirror;
   shape.parentElement.classList.toggle('hidden',!threeD);
   controls.hidden=!threeD || !moves.length || reduced.matches || !shape.animate;
   if(controls.hidden || laptop.classList.contains('inSolve'))return;
   button.textContent='Skip';
-  const stickers=solved(size);
+  const stickers=pyramid?pyramidState():mirror?mirrorState():solved(size);
   for(const [i,move] of moves.entries()){
-   cube.draw(faceColors(stickers,size));
+   cube.draw(pyramid||mirror?stickers:faceColors(stickers,size));
    label.textContent=(i+1)+' / '+moves.length+'  ·  '+move.token;
    mark(source.children[i]);
    const step=motion=cube.animate(move);
@@ -180,18 +255,37 @@ if(preview){
    }
    if(step!==motion)return;
    step.cancel();
-   applyMove(stickers,size,move);
+   if(pyramid)turnPyramid(stickers,move);
+   else if(mirror)turnMirror(stickers,move);
+   else applyMove(stickers,size,move);
   }
   finish();
  }
  function paint(){
   motion?.cancel();
-  size=byId('event').value==='222'?2:3;
-  moves=parseMoves(source.textContent);
-  finalFaces=cubeState(size,source.textContent);
-  if(moves.length)wrapMoves(source.textContent);
-  net.replaceChildren(...FACE_ORDER.map(n=>faceNode(n,finalFaces[n],size)));
-  cube=buildCube(shape,size);
+  const event=byId('event').value,text=source.textContent;
+  pyramid=event==='pyram';
+  mirror=event==='mirror';
+  size=Number(event[0])||3;
+  shape.classList.toggle('special',pyramid||mirror);
+  shape.classList.toggle('large',size>3);
+  net.classList.toggle('large',size>3);
+  net.classList.toggle('pyramid',pyramid);
+  const puzzle=byId('event').selectedOptions[0].textContent;
+  shape.setAttribute('aria-label',puzzle+' scramble');
+  shape.parentElement.setAttribute('aria-label',puzzle+'. Drag or use arrow keys to rotate. Press R to reset.');
+  moves=pyramid?pyramidMoves(text):parseMoves(text);
+  if(moves.length)wrapMoves(text);
+  if(pyramid){
+   finalFaces=pyramidState();
+   for(const move of moves)turnPyramid(finalFaces,move);
+   cube=buildPyramid(shape,net,finalFaces);
+  }else{
+   const faces=cubeState(size,text);
+   net.replaceChildren(...FACE_ORDER.map(n=>faceNode(n,faces[n],size)));
+   finalFaces=mirror?mirrorAfter(text):faces;
+   cube=mirror?buildMirror(shape):buildCube(shape,size);
+  }
   play();
  }
  button.addEventListener('click',()=>motion?finish():play());
