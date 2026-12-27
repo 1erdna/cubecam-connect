@@ -1,0 +1,13 @@
+{
+  "rules": {
+    "profiles": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'",
+        "$batch": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com' && !data.exists()",
+          ".validate": "newData.isString() && newData.val().length <= 500000"
+        }
+      }
+    }
+  }
+}

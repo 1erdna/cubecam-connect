@@ -18,7 +18,7 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
   active=false,go=false,ended=false,expiry,ownEvent,log=[],roundDone=false;
  let interrupted=false,sessionLog=[];
  const historyKey=()=>'1erdna.matches.'+cloud.id();
- const history=()=>{try{return temporary?sessionLog:JSON.parse(localStorage.getItem(historyKey()))||[]}catch{return []}};
+ const history=()=>{try{return temporary?sessionLog:cloud.matches?.()??(JSON.parse(localStorage.getItem(historyKey()))||[])}catch{return []}};
  function showHistory(){
   const rows=history();
   $('matchHistory').textContent=rows.length?'':'No completed battles yet.';
@@ -95,7 +95,7 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
     ended=true;
     const row={name:other,score:wins+' – '+losses,at:Date.now(),rounds:log};
     if(temporary)sessionLog.unshift(row);
-    else try{localStorage.setItem(historyKey(),JSON.stringify([row,...history()].slice(0,25)))}catch{}
+    else if(!cloud.record?.(row))try{localStorage.setItem(historyKey(),JSON.stringify([row,...history()].slice(0,25)))}catch{}
    }
   }
   draw();
@@ -133,7 +133,7 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
  function connect(isHost){
   if(!window.Peer)return message('Peer service unavailable. Check your connection.');
   if(peer)return;
-  me=cleanName($('alias').value);other='';host=isHost;
+  me=cleanName($('alias').value);other='';host=isHost;cloud.setAlias?.(me);
   const code=host?crypto.randomUUID().replaceAll('-',''):invite;
   if(!code)return message('Open an invite link to join a room.');
   $('hostRace').disabled=$('joinRace').disabled=true;$('cancelRace').hidden=false;
@@ -169,6 +169,8 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
  };
  if(invite){$('arenaOpen').click();message('You have a battle invite. Join to share your display name and round times with your opponent.')}
  return {
+  lobby:()=>panel.open&&!peer,
+  refreshAccount(){if(panel.open&&!peer){$('alias').value=cloud.name();showHistory()}},
   active:()=>active,
   tick(){if(interrupted&&!running())stop('Opponent disconnected. Your timer is back in solo mode.')},
   blocked:()=>active&&(!go||mine!=null),

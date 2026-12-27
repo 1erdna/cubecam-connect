@@ -10,24 +10,25 @@ const row=i=>({ms:11000+i,event:'333',at:new Date(1750000000000+i).toISOString()
 base.rows=[row(1)];cache.set('cubeLab.practice.v21',JSON.stringify(base));
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 let identity,deny=false,offline=false,beforeWrite,missed=false;
-const sdk={auth:{
- isSignedIn:()=>Boolean(identity),
- getUser:async()=>({uuid:identity,username:identity}),
- signIn:async()=>{if(deny)throw {error:'popup_blocked'};identity='solver'},
- signOut:async()=>{identity=null}
-},kv:{
- list:async prefix=>{
-  if(offline)throw Error('offline');
-  return [...cloud].filter(([k])=>k.startsWith(prefix)).map(([key,value])=>({key,value:structuredClone(value)}));
+const listeners=new Set(),observers=new Set();
+const sdk={
+ current:()=>identity?{uid:identity,displayName:'Solver'}:null,
+ observe:f=>{observers.add(f);f(sdk.current())},
+ connection:f=>f(true),
+ signIn:async()=>{if(deny)throw {code:'auth/popup-blocked'};identity='solver';observers.forEach(f=>f(sdk.current()))},
+ signOut:async()=>{identity=null;observers.forEach(f=>f(null))},
+ listen:(id,f)=>{
+  const push=()=>f([...cloud].map(([key,value])=>({key,value:JSON.parse(value)})));
+  listeners.add(push);push();return ()=>listeners.delete(push)
  },
- set:async(k,v,opt)=>{
-  assert.equal(opt.disableSharing,true);
-  beforeWrite?.();
-  if(missed)return false;
-  cloud.set(k,structuredClone(v));return true;
+ write:async(id,updates)=>{
+  assert.equal(id,'solver');beforeWrite?.();
+  if(missed||offline)throw Error('failed');
+  for(const [k,v] of Object.entries(updates))cloud.set(k,v);
+  listeners.forEach(f=>f());
  }
-}};
-globalThis.window={puter:sdk,addEventListener(){}};
+};
+globalThis.window={addEventListener(){}};
 globalThis.setInterval=()=>{};
 function client(){
  const nodes={};
@@ -37,7 +38,7 @@ function client(){
  const doc=globalThis.document={getElementById:$,createElement:node,querySelectorAll:()=>[],head:{append:s=>s.onload()},addEventListener(){}};
  const lab=createLab(doc,()=>{});lab.render();
  let blocked=false;
- const auth=createCloud({$,lab,canUpdate:()=>!blocked,onProfile(){}});
+ const auth=createCloud({$,lab,connect:async()=>sdk,canUpdate:()=>!blocked,onProfile(){}});
  return {$,lab,auth,sync:()=>$('syncNow').onclick(),block:v=>blocked=v};
 }
 const a=client();
@@ -46,11 +47,11 @@ deny=true;await a.$('signIn').onclick();
 assert.match(a.$('cloudState').textContent,/pop-up/);
 assert.equal(a.auth.id(),'guest');
 deny=false;await a.$('signIn').onclick();
-assert.equal(a.auth.id(),'solver');assert.equal(a.lab.data().rows.length,0);
+assert.equal(a.auth.id(),'firebase-solver');assert.equal(a.lab.data().rows.length,0);
 a.$('copyGuest').onclick();await flush();
 assert.equal(cloud.size,1);assert.equal(a.lab.data().rows.length,1);
-const b=client();await flush();
-assert.equal(b.auth.id(),'solver');
+const b=client();await flush();await b.sync();
+assert.equal(b.auth.id(),'firebase-solver');
 a.lab.add(row(2));await a.sync();
 await b.sync();
 assert.equal(b.lab.data().rows.length,2,'stale browser tab must not erase newer solves');
@@ -61,14 +62,21 @@ offline=false;missed=true;await a.sync();assert.equal(a.$('accountOpen').dataset
 missed=false;
 beforeWrite=()=>{beforeWrite=null;a.lab.add(row(6))};
 await a.sync();await a.sync();assert.equal(a.lab.data().rows.length,6);
+a.auth.setAlias('Test player');
+a.auth.record({at:1234,name:'Rival',score:'3 – 1',rounds:[[10,20]]});
+await a.sync();
+await a.$('copyGuest').onclick();assert.equal(a.lab.data().rows.length,6);
 const num=cloud.size;
 identity='someoneElse';a.lab.add(row(7));await a.sync();
 assert.equal(cloud.size,num);assert.equal(a.$('accountOpen').dataset.sync,'pending');
 identity='solver';await a.sync();await a.$('signOut').onclick();
 assert.equal(a.auth.id(),'guest');assert.equal(a.lab.data().rows.length,1);
 // A new browser has no local checkpoint or profile.
-cache.clear();
+cache.clear();observers.clear();listeners.clear();
 const c=client();c.$('accountOpen').onclick();await flush();await c.$('signIn').onclick();
+await c.sync();
+assert.equal(c.auth.name(),'Test player');
+assert.equal(c.auth.matches()[0].name,'Rival');
 assert.equal(c.lab.data().rows.length,7);
 assert.equal(c.$('accountOpen').dataset.sync,'ok');
-console.log('Passed: mocked Puter auth, blocked popup, guest isolation, overlapping tabs, offline retry, failed writes, in-flight edits, account changes and fresh browser restore.');
+console.log('Passed: simulated Firebase auth, synced battle profile, blocked popup, guest isolation, overlapping tabs, offline retry, failed writes, in-flight edits, account changes and fresh browser restore.');

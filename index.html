@@ -17,7 +17,7 @@
   <script>if(new URLSearchParams(location.search).get("mode")==="phone") location.replace("phone.html"+location.search)</script>
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-  <script type="module" src="app.js?v=33"></script>
+  <script type="module" src="app.js?v=34"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=33">
   <script type="module" src="recorder.js?v=lab31"></script>
   <script type="module" src="cube-preview.js?v=lab23"></script>
@@ -325,15 +325,15 @@
 <dialog class="lab linkPanel" id="accountPanel" aria-labelledby="accountTitle">
  <header><h2 id="accountTitle">Account</h2><button data-close aria-label="Close">×</button></header>
  <strong id="profileName">Guest · this browser</strong>
- <p>Sign in or create a Puter account to sync solves, sessions, goals and inspection settings across devices. Guest history stays separate unless you copy it. Videos stay on this device.</p><small>Sync uses a private change log. Past entries can retain deleted solves. Signing out leaves a local cache.</small><br><br>
- <button id="signIn" class="accent">Continue with Puter</button>
- <div class="actions" id="signedActions" hidden><button id="syncNow">Sync now</button><button id="copyGuest">Copy guest data</button><button id="signOut">Sign out</button></div>
+ <p>Sync solves, sessions, goals, inspection settings and battles with Google. Guest solves stay on this device until you copy them. Videos remain local.</p><small>Sync uses a private change log. Past entries can retain deleted solves. Signing out leaves a local cache.</small><br><br>
+ <button id="signIn" class="accent">Continue with Google</button>
+ <div class="actions" id="signedActions" hidden><button id="syncNow">Sync now</button><button id="copyGuest">Copy guest data</button><button id="copyLegacy" hidden>Copy previous local profile</button><button id="signOut">Sign out</button></div>
  <p role="status" id="cloudState">Local practice is always available.</p>
 </dialog>
 <dialog class="lab linkPanel" id="arenaPanel" aria-labelledby="battleTitle">
  <header><h2 id="battleTitle">Battle</h2><button data-close aria-label="Close">×</button></header>
  <p>Private 1v1 · First to three wins. Both players get the same scramble and start after both are ready. Practice results are self-reported.</p>
- <label for="alias">Display name</label><input id="alias" maxlength="22" placeholder="Guest" autocomplete="off">
+ <label for="alias">Battle name</label><small>Only your battle name and results are shared with your opponent.</small><input id="alias" maxlength="22" placeholder="Guest" autocomplete="off">
  <div class="actions"><button class="accent" id="hostRace">Create room</button><button id="joinRace">Join room</button></div>
  <div id="inviteBox" hidden><input aria-label="Invite link" id="invite" readonly><button id="copyLink">Copy invite</button></div>
  <p id="raceState" role="status">Share the invite link only with your opponent.</p>

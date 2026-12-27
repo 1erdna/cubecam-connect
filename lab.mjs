@@ -1,4 +1,4 @@
-import {changes,merge} from './cloud.mjs?v=32';
+import {changes,merge} from './cloud.mjs?v=34';
 import {display} from './solve-time.mjs';
 import {emptyLab,validRow,value,summary,average,personal,trend,readBackup} from './stats.mjs';
 const fmt=t=>t===Infinity?'DNF':display(t);
@@ -277,6 +277,8 @@ export function createLab(doc,reset,temporary=false){
   data=fresh;snapshot=text;key=next;undo=null;reset();render();
  }
  return {add,render,profile,refresh(){if(refresh()){render();return true}return false},
+  alias(name){if(data.alias!==name){data.alias=name;save()}},
+  match(row){data.matches=[row,...(data.matches||[])].slice(0,25);save()},
   guest:()=>JSON.parse(storage.getItem(guestKey)||'null')||guestData,data:()=>structuredClone(data),onSave:f=>notifySync=f,
   replace(next){
    if(blocked||snapshot!==storage.getItem(key))throw Error('Storage conflict');

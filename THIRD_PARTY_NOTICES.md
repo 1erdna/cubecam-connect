@@ -18,7 +18,7 @@ The application already uses these third-party dependencies:
 - **MediaPipe Tasks Vision 0.10.32**, loaded on demand from jsDelivr and Google's
   hand-landmarker model endpoint to detect hands: **Apache License 2.0** for the
   MediaPipe implementation. https://github.com/google-ai-edge/mediapipe
-- **Puter.js v2** provides optional authentication and per-user data storage. https://docs.puter.com/
+- **Firebase JavaScript SDK** provides Google sign-in and Realtime Database sync. https://github.com/firebase/firebase-js-sdk (Apache-2.0)
 - **gan-web-bluetooth 3.0.2** via esm.sh provides GAN device support (MIT). https://github.com/afedotov/gan-web-bluetooth
 - **cubing/bluetooth** provides additional smart puzzle support under the cubing.js license.
 - **Browser-native APIs**: Canvas 2D, MediaRecorder, MediaDevices,

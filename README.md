@@ -8,8 +8,8 @@ Press **Space** to start and stop. During a solve the dashboard fades away, leav
 
 ## Play and connect
 
-- **Battle** opens a private, first-to-three match. Share the link with one opponent. Both players scramble, select Ready, then start independently. Results are self-reported. The last 25 completed matches stay on this browser.
-- **Account** uses Puter sign-in. Solves, sessions, goals and inspection settings sync after changes and periodically while active. Copy guest data explicitly. Sync uses a private change log, so deleting a time removes it from the visible history but earlier cloud entries can still contain it. Signing out restores the guest profile. Local caches remain on the device.
+- **Battle** opens a private, first-to-three match. Share the link with one opponent. Both players scramble, select Ready, then start independently. Results are self-reported. Signed-in players sync their battle name and latest 25 matches. Guests play locally over the same private links.
+- **Account** uses Google sign-in and Firebase Realtime Database. Use the same account on each device. Solves, sessions, goals and inspection settings sync automatically. Choose **Copy guest data** once per device to merge local solves. **Copy previous local profile** appears if a previous account identifier remains on this device. Sync uses a private change log, so deleting a time removes it from the visible history but earlier cloud entries can still contain it. Signing out restores the guest profile. Local caches remain on the device.
 - **Devices** pairs compatible Bluetooth 3×3 cubes and GAN timers in Web Bluetooth browsers. Apply the displayed scramble from solved, arm the cube, then turn without rotating the cube. If a move is missed, stop with Space. A wired Stackmat needs a compatible data cable, audio input and browser microphone permission. Audio is processed locally.
 
 ## Practice

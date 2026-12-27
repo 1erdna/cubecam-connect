@@ -1,6 +1,6 @@
 import {emptyLab,events,validRow} from './stats.mjs';
-const prefix='1erdna-lab-v3-';
-const token='1erdna.cloud.user';
+import {connectFirebase} from './firebase-client.mjs?v=34';
+const token='1erdna.firebase.active';
 const rowId=r=>r.uid||[r.event,r.session||'main',r.at,r.ms].join('/');
 function flatten(data){
  const map=new Map();
@@ -10,6 +10,8 @@ function flatten(data){
   if(data[field]?.[e]!=null)map.set(field+':'+e,data[field][e]);
  }
  if(data.inspect)map.set('inspect',true);
+ if(data.alias)map.set('alias',data.alias);
+ for(const match of data.matches||[])map.set('match:'+match.id,match);
  return map;
 }
 // Immutable deltas avoid replacing a second device's unsynced solves.
@@ -31,169 +33,177 @@ export function merge(batches,selected={}){
   if(kind==='s'&&events.includes(v.event)&&typeof v.name==='string'&&id===v.id)data.sessions.push(v);
   if(kind==='goals'&&events.includes(id)&&Number.isFinite(v))data.goals[id]=v;
   if(kind==='defaults'&&events.includes(id)&&typeof v==='string')data.defaults[id]=v;
+  if(kind==='alias'&&typeof v==='string')data.alias=v.slice(0,22);
+  if(kind==='match'&&v?.id===id&&Array.isArray(v.rounds)&&v.rounds.every(r=>Array.isArray(r)&&r.length===2)) (data.matches??=[]).push(v);
   if(kind==='inspect')data.inspect=v===true;
  }
+ if(data.matches)data.matches.sort((a,b)=>b.at-a.at).splice(25);
  const sessions=new Set(data.sessions.map(s=>s.id));
  for(const row of data.rows)if(row.session&&!sessions.has(row.session))row.session='main';
  for(const e of events)if(sessions.has(selected[e]))data.selected[e]=selected[e];
  data.rows.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
  return data;
 }
-export function createCloud({$,lab,canUpdate,onProfile}){
- let api,user,loading,busy=false,timer,restoring=false;
+export function createCloud({$,lab,canUpdate,onProfile,connect=connectFirebase}){
+ let api,loading,user,unsubscribe,entries,online=false,busy=false,timer,desired,authReady=false;
  const state=text=>$('cloudState').textContent=text;
- function load(){
-  if(!loading)loading=new Promise((resolve,reject)=>{
-   const script=document.createElement('script');
-   script.src='https://js.puter.com/v2/';
-   script.onload=()=>{api=window.puter;resolve(api)};
-   script.onerror=()=>{loading=null;reject(Error('Sign-in service unavailable.'))};
-   document.head.append(script);
-  });
-  return loading;
- }
+ const id=()=>user?'firebase-'+user.uid:'guest';
+ const pending=()=>{$('accountOpen').dataset.sync='pending'};
+ const delay=(ms=750)=>{clearTimeout(timer);timer=setTimeout(resume,ms)};
+ const current=uid=>user?.uid===uid&&api.current()?.uid===uid;
  function paint(){
-  $('profileName').textContent=user?'@'+user.username:'Guest · this browser';
+  $('profileName').textContent=user?user.displayName||'Google account':'Guest · this browser';
   $('signedActions').hidden=!user;$('signIn').hidden=!!user;
   if(!user)delete $('accountOpen').dataset.sync;
-  for(const id of ['signOut','syncNow','copyGuest','signIn'])$(id).disabled=busy;
+  for(const key of ['signOut','syncNow','copyGuest','copyLegacy','signIn'])$(key).disabled=busy;
+  try{$('copyLegacy').hidden=!localStorage.getItem('1erdna.cloud.user')}catch{$('copyLegacy').hidden=true}
  }
- const delay=()=>{clearTimeout(timer);timer=setTimeout(sync,1800)};
- lab.onSave(()=>{
-  if(!user)return;
-  $('accountOpen').dataset.sync='pending';delay();
- });
- function assertSession(id){
-  if(user?.uuid!==id||localStorage.getItem(token)!==id||!api.auth.isSignedIn())throw Error('Account changed');
+ function watch(){
+  unsubscribe?.();entries=null;
+  const uid=user.uid;
+  unsubscribe=api.listen(uid,rows=>{
+   if(!current(uid))return;
+   entries=rows;delay(80);
+  },()=>{
+   if(!current(uid))return;
+   entries=null;pending();state('Cannot read your Firebase history. Check access and retry Sync now.');
+  });
  }
- async function verify(id){
-  assertSession(id);
-  const current=await api.auth.getUser();
-  if(current?.uuid!==id)throw Error('Account changed');
-  assertSession(id);
+ function resume(){
+  if(busy)return;
+  if(!canUpdate()){delay(1500);return}
+  try{
+   if(authReady&&desired?.uid!==user?.uid){
+    clearTimeout(timer);unsubscribe?.();unsubscribe=null;entries=null;
+    if(user){lab.profile(null);user=null}
+    if(desired){
+     lab.profile('firebase-'+desired.uid);user=desired;
+     localStorage.setItem(token,user.uid);pending();state('Loading your history…');watch();
+    }else{
+     localStorage.removeItem(token);state('Signed out. Guest history restored.');
+    }
+    onProfile();paint();
+   }
+   if(lab.refresh())onProfile();
+   if(user&&entries)return sync();
+  }catch{state('Storage unavailable. Export a backup before closing.')}
  }
- async function exchange(id){
-  await verify(id);
-  if(!canUpdate()){delay();return}
-  const cache='1erdna.base.'+id;
-  const entries=await api.kv.list(prefix,true);
-  assertSession(id);
-  if(!canUpdate()){delay();return}
-  if(!Array.isArray(entries)||entries.some(e=>!e.key?.startsWith(prefix)||!Array.isArray(e.value)))throw Error('Unexpected sync response');
-  const keys=entries.sort((a,b)=>a.key.localeCompare(b.key));
-  const prior=localStorage.getItem(cache);
+ function load(){
+  if(!loading)loading=connect().then(client=>{
+   api=client;
+   api.connection(ok=>{
+    online=ok;
+    if(!ok&&user){pending();state('Offline · changes saved on this device.')}
+    if(ok)delay(100);
+   });
+   api.observe(account=>{desired=account;authReady=true;resume()});
+   paint();
+  }).catch(()=>{loading=null;state('Unable to load Firebase. Reopen Account when online.');$('signIn').disabled=false});
+  return loading;
+ }
+ async function exchange(uid){
+  if(!current(uid)||!canUpdate()||!online||!entries)throw Error('Unavailable');
+  const cache='1erdna.base.firebase-'+uid,prior=localStorage.getItem(cache);
   const before=JSON.parse(prior||'null')||emptyLab();
-  if(!entries.length&&flatten(before).size)throw Error('Cloud state unavailable');
+  // The other tab may have committed to localStorage before our listener caught up.
+  if(before.checkpoint&&(entries.length<before.checkpoint.count||!entries.some(e=>e.key===before.checkpoint.last))){
+   delay(1000);return;
+  }
+  const keys=entries.map(e=>e.key);
+  if(!entries.length&&flatten(before).size)throw Error('Incomplete history');
+  const batches=entries.map(e=>e.value);
+  merge(batches);
   if(lab.refresh())onProfile();
   const sent=lab.data(),delta=changes(before,sent);
-  const stamp=Math.max(Date.now(),1+Number(keys.at(-1)?.key.slice(prefix.length,prefix.length+13)||0));
-  const group=prefix+stamp+'-'+crypto.randomUUID();
-  const batches=keys.map(entry=>entry.value);
-  // Verify the entire remote log before writing anything.
-  merge(batches);
-  for(let i=0;i<delta.length;i+=100){
-   const chunk=delta.slice(i,i+100);
-   await verify(id);
-   const ok=await api.kv.set(group+'-'+String(i).padStart(8,'0'),chunk,{disableSharing:true});
-   if(ok===false)throw Error('Write failed');
-   batches.push(chunk);
+  if(delta.length){
+   const stamp=Math.max(Date.now(),Number(entries.at(-1)?.key.slice(0,13)||0)+1);
+   const group=stamp+'-'+crypto.randomUUID(),updates={};
+   for(let i=0;i<delta.length;i+=100){
+    const chunk=delta.slice(i,i+100);
+    updates[group+'-'+String(i).padStart(8,'0')]=JSON.stringify(chunk);
+    batches.push(chunk);keys.push(group+'-'+String(i).padStart(8,'0'));
+   }
+   let timeout;
+   try{
+    await Promise.race([api.write(uid,updates),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error('Timeout')),15000)})]);
+   }finally{clearTimeout(timeout)}
   }
-  assertSession(id);
-  if(!canUpdate()||localStorage.getItem(cache)!==prior){delay();return}
+  if(!current(uid)||!canUpdate()||localStorage.getItem(cache)!==prior){delay();return}
   if(lab.refresh())onProfile();
-  const current=lab.data(),remote=merge(batches,current.selected);
-  const fresh=changes(sent,current);
-  const combined=merge([...batches,fresh],current.selected);
-  if(changes(current,combined).length){
-   lab.replace(combined);onProfile();
-  }
-  localStorage.setItem(cache,JSON.stringify(remote));
+  const now=lab.data(),remote=merge(batches,now.selected),fresh=changes(sent,now);
+  const combined=merge([...batches,fresh],now.selected);
+  if(changes(now,combined).length){lab.replace(combined);onProfile()}
+  if(keys.length)remote.checkpoint={count:keys.length,last:keys.at(-1)};
+  if(changes(before,remote).length||before.checkpoint?.count!==keys.length&&keys.length)localStorage.setItem(cache,JSON.stringify(remote));
   if(fresh.length){delay();return}
   state('Synced · '+new Date().toLocaleTimeString());$('accountOpen').dataset.sync='ok';
  }
  async function sync(){
   if(!user||busy)return;
   if(!canUpdate()){delay();return}
-  const id=user.uuid;
+  if(!online){pending();state('Offline · changes saved on this device.');return}
+  if(!entries){state('Loading your history…');watch();return}
+  const uid=user.uid;
   busy=true;paint();state('Syncing…');
   try{
-   if(navigator.locks?.request)await navigator.locks.request(prefix+id,()=>exchange(id));
-   else await exchange(id);
-  }catch(error){
-   state(error.message==='Account changed'?'Account changed. Sign out here and sign in again.':'Sync paused. Changes stay on this device. Check your connection and retry.');
-   $('accountOpen').dataset.sync='pending';
-  }finally{busy=false;paint()}
- }
- async function start(restore=false){
-  if(busy||user)return;
-  if(restore&&!canUpdate()){restoring=true;return}
-  busy=true;paint();
-  try{
-   if(!api?.auth.isSignedIn()){
-    if(restore){state('Your session expired. Sign in again to sync.');return}
-    await api.auth.signIn({attempt_temp_user_creation:false});
-   }
-   const account=await api.auth.getUser();
-   if(!account?.uuid||!api.auth.isSignedIn())throw Error('No user');
-   if(restore&&localStorage.getItem(token)!==account.uuid)return;
-   if(!canUpdate()){
-    restoring=restore;
-    state('Open Account after your solve to resume sign-in.');return;
-   }
-   lab.profile(account.uuid);
-   try{localStorage.setItem(token,account.uuid)}catch(error){lab.profile(null);throw error}
-   user=account;restoring=false;onProfile();$('accountOpen').dataset.sync='pending';
-  }catch(error){
-   state(error?.error==='popup_blocked'?'Allow the sign-in pop-up, then retry.':'Sign-in did not finish. Retry or keep practicing as a guest.');
-  }finally{busy=false;paint()}
-  await sync();
+   if(navigator.locks?.request)await navigator.locks.request('lab-'+uid,()=>exchange(uid));
+   else await exchange(uid);
+  }catch{
+   pending();state('Sync paused. Changes stay on this device. Check your connection and retry.');
+  }finally{
+   busy=false;paint();
+   if(desired?.uid!==user?.uid)resume();
+  }
  }
  $('accountOpen').onclick=()=>{
   $('accountPanel').showModal();
-  if(!api){
-   state('Loading Puter…');$('signIn').disabled=true;
-   load().then(()=>{paint();state('Sign in to enable automatic sync.')}).catch(()=>state('Unable to load Puter. Reopen this panel to retry.'));
-  }
+  if(!api){$('signIn').disabled=true;state('Loading Google sign-in…');load().then(()=>{if(api&&!user)state('Sign in to enable automatic sync.')})}
+  else resume();
  };
- $('signIn').onclick=()=>start();
+ $('signIn').onclick=async()=>{
+  if(!api){await load();return}
+  busy=true;paint();state('Finish sign-in in the Google window.');
+  try{await api.signIn()}
+  catch(e){
+   state(e.code==='auth/popup-blocked'?'Allow the Google pop-up and retry.':
+    e.code==='auth/popup-closed-by-user'?'Sign-in cancelled. Guest history is unchanged.':
+    'Could not sign in. Open the timer directly in Safari or Chrome and retry.');
+  }finally{busy=false;paint();await resume()}
+ };
  $('signOut').onclick=async()=>{
   if(busy||!user)return;
-  if($('accountOpen').dataset.sync==='pending'&&!confirm('Unsynced changes will remain in this browser for your next sign-in. Sign out?'))return;
-  const owner=localStorage.getItem(token)===user.uuid;
+  if($('accountOpen').dataset.sync==='pending'&&!confirm('Pending changes stay here until your next sign-in. Sign out?'))return;
   busy=true;paint();
+  try{await api.signOut()}catch{state('Could not sign out. Please retry.')}
+  finally{busy=false;paint();await resume()}
+ };
+ function copy(legacy){
+  if(!user||busy)return;
   try{
-   clearTimeout(timer);lab.profile(null);user=null;onProfile();paint();
-   if(owner){localStorage.removeItem(token);await api.auth.signOut()}
-   state('Signed out. Guest history restored.');
-  }catch{state('Could not complete sign-out. Reload and check your account.')}
-  finally{busy=false;paint()}
- };
- $('copyGuest').onclick=()=>{
-  const guest=lab.guest();
-  if(!guest||!guest.rows.length)return state('No guest solves on this device.');
-  if(!confirm('Copy guest solves, sessions and missing goals to this account and sync them to Puter?'))return;
-  lab.refresh();
-  const data=lab.data(),rows=new Set(data.rows.map(rowId)),ids=new Set(data.sessions.map(s=>s.id));
-  data.rows.push(...guest.rows.filter(r=>!rows.has(rowId(r))));
-  data.rows.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
-  data.sessions.push(...guest.sessions.filter(s=>!ids.has(s.id)));
-  data.goals={...guest.goals,...data.goals};
-  try{lab.replace(data);$('accountOpen').dataset.sync='pending';sync()}catch{state('Copy failed. Check storage and retry.')}
- };
- $('syncNow').onclick=sync;
- window.addEventListener('online',sync);
- function resume(){
-  if(document.hidden||busy||!canUpdate())return;
-  if(restoring)return start(true);
-  if(user&&localStorage.getItem(token)!==user.uuid){
-   clearTimeout(timer);lab.profile(null);user=null;onProfile();paint();
-   state('Signed out in another tab. Guest history restored.');return;
-  }
-  try{if(lab.refresh())onProfile()}catch{state('Storage unavailable. Export a backup before closing.')}
+   const source=legacy?JSON.parse(localStorage.getItem('1erdna.profile.'+localStorage.getItem('1erdna.cloud.user'))):lab.guest();
+   if(!source?.rows?.length)return state('No local solves to copy.');
+   if(!source.rows.every(validRow))throw Error();
+   if(!confirm('Copy '+source.rows.length+' local solves and their sessions into this Google account? Originals will stay here.'))return;
+   lab.refresh();
+   const data=lab.data(),rows=new Set(data.rows.map(rowId)),ids=new Set(data.sessions.map(s=>s.id));
+   for(const r of source.rows)if(!rows.has(rowId(r))){data.rows.push(r);rows.add(rowId(r))}
+   data.rows.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+   data.sessions.push(...source.sessions.filter(s=>!ids.has(s.id)));
+   data.goals={...source.goals,...data.goals};
+   data.defaults={...source.defaults,...data.defaults};
+   lab.replace(data);pending();return sync();
+  }catch{state('Copy failed. Check storage and retry.')}
  }
- window.addEventListener('storage',resume);
- document.addEventListener('visibilitychange',resume);
- setInterval(()=>{if(!document.hidden){resume();sync()}},60000);
- try{if(localStorage.getItem(token))load().then(()=>start(true)).catch(()=>state('Offline. Continue as guest.'))}catch{}
- return {name:()=>user?.username||'',id:()=>user?.uuid||'guest'};
+ $('copyGuest').onclick=()=>copy(false);$('copyLegacy').onclick=()=>copy(true);
+ $('syncNow').onclick=sync;
+ lab.onSave(()=>{if(user){pending();delay()}});
+ window.addEventListener('online',()=>{if(!api)load();else resume()});
+ window.addEventListener('storage',e=>{if(e.key===token&&!api)load();else if(!document.hidden)resume()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});
+ setInterval(()=>{if(user&&!document.hidden)resume()},60000);
+ try{if(localStorage.getItem(token))load()}catch{}
+ return {id,name:()=>user?lab.data().alias||'Solver':'',
+  matches:()=>user?lab.data().matches||[]:null,
+  setAlias:name=>{if(user)lab.alias(name)},
+  record:row=>{if(!user)return false;lab.match({...row,id:crypto.randomUUID()});return true}};
 }

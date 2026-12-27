@@ -1,8 +1,8 @@
 import {createDevices} from './devices.mjs?v=33';
-import {createArena} from './arena.mjs?v=32';
-import {createCloud} from './cloud.mjs?v=32';
+import {createArena} from './arena.mjs?v=34';
+import {createCloud} from './cloud.mjs?v=34';
 import {value} from './stats.mjs';
-import { createLab } from './lab.mjs?v=32';
+import { createLab } from './lab.mjs?v=34';
 import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
 import { TimerEngine } from './timer-engine.mjs?v=lab23';
@@ -555,8 +555,8 @@ selectCameraSource('key');
 void newScramble();
 const cloud=temporary?{name:()=>'',id:()=>''}:createCloud({$,lab,
   canUpdate:()=>!arena?.active()&&engine.phase!=='running'&&engine.inspectAt===null&&
-   (!lab.busy()||$('accountPanel').open),
-  onProfile:()=>{engine.inspectionEnabled=lab.inspection}
+   (!lab.busy()||$('accountPanel').open||arena?.lobby()),
+  onProfile:()=>{engine.inspectionEnabled=lab.inspection;arena?.refreshAccount()}
 });
 devices=createDevices({$,select:selectCameraSource,scramble:()=>scrambleText,
   running:()=>engine.phase==='running',
