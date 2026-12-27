@@ -1,0 +1,38 @@
+#connectBar,#deviceStrip,#match>div,#inviteBox:not([hidden]){display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+#connectBar{margin-bottom:-14px;z-index:1}
+#laptop #connectBar button,#laptop #deviceStrip button,#laptop #match button{
+ background:#09172bba;border:1px solid #4475ae55;min-height:32px;border-radius:10px;
+ color:#b9cfe9;font:600 12px system-ui;padding:6px 13px;gap:7px
+}
+#connectBar svg{width:16px;height:16px;stroke:#78dfff;fill:none;stroke-width:1.7;stroke-linejoin:round}
+#laptop #connectBar button:hover,#laptop #connectBar [aria-pressed=true],#laptop #match #readyUp,#laptop #deviceStrip button{
+ color:#93e7ff;background:#0b2e51;border-color:#248bd8
+}
+#laptop.inSolve :is(#connectBar,#match,#deviceStrip){visibility:hidden}
+#laptop #accountOpen{width:38px;padding:0;color:var(--ice);position:relative}
+#accountOpen[data-sync]::after{content:'';width:7px;height:7px;background:#52e9bd;border-radius:50%;position:absolute;right:3px;bottom:3px}
+#accountOpen[data-sync=pending]::after{background:#ffbd6a}
+#match,#deviceStrip{font-size:13px;color:var(--ice);padding:12px;text-align:center;background:#041328cf;border:1px solid #2b648a77;border-radius:14px;margin-top:10px;overflow-wrap:anywhere}
+#match #score{font-size:17px}
+#match #rivals{color:#b5c7e3;margin:5px 0}
+#match #roundText{margin-top:6px}
+#laptop:has(#match:not([hidden])) #solveStage:not(.solving){min-height:265px}
+#laptop.externalLost.inSolve #solveStage::after{content:'Device disconnected · Press Space or tap to stop';position:absolute;bottom:10%;color:#ffd49c;font-size:14px;pointer-events:none}
+#deviceText{overflow-wrap:anywhere;max-width:100%}
+dialog.linkPanel{width:min(480px,94vw)}
+.linkPanel header{margin-bottom:20px}
+.linkPanel input,.linkPanel select{width:100%;display:block;margin:6px 0 12px}
+.linkPanel hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.linkPanel small,.linkPanel [role=status],#profileName{color:var(--ice)}
+.linkPanel #invite{width:100%;margin:0}
+.linkPanel #matchHistory{font-size:13px;color:#c3d8ed;max-height:140px;overflow:auto}
+#matchHistory div{border-top:1px solid #243754;padding:8px 0}
+@media(max-width:540px){
+ #laptop .wordmark{font-size:17px;gap:3px}
+ #laptop .wordmark svg{width:24px;margin-right:1px}
+ #laptop .barEnd{gap:5px}
+ #laptop .barEnd :is(#accountOpen,.motionControl){width:30px;min-height:32px;height:32px}
+ #laptop .barEnd #event{width:100px;font-size:11px;padding:5px}
+ #laptop .topbar{gap:5px}
+}
+@media(max-width:340px){#laptop .wordmark svg{display:none}}

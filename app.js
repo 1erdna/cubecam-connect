@@ -1,4 +1,8 @@
-import { createLab } from './lab.mjs?v=lab23';
+import {createDevices} from './devices.mjs';
+import {createArena} from './arena.mjs';
+import {createCloud} from './cloud.mjs';
+import {value} from './stats.mjs';
+import { createLab } from './lab.mjs?v=lab31';
 import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
 import { TimerEngine } from './timer-engine.mjs?v=lab23';
@@ -45,7 +49,13 @@ function randomMoves(event) {
     return face+pick(['',"'",'2']);
   }).join(' ');
 }
+let arena,devices,deviceMoves='';
+function setScramble(text){
+  devices?.disarm();scrambleGeneration++;
+  scrambleText=text;$('scramble').textContent=text;
+}
 async function newScramble() {
+  devices?.disarm();
   const job=++scrambleGeneration,event=$('event').value;
   scrambleText='';
   $('scramble').textContent='Generating scramble…';
@@ -62,8 +72,11 @@ async function newScramble() {
   $('scramble').textContent=scrambleText;
 }
 const engine=new TimerEngine(ms=>{
-  lab.add({ms,penalty:engine.penalty,scramble:scrambleText,event:$('event').value,at:new Date().toISOString()});
-  void newScramble();
+  const row={ms,penalty:engine.penalty,scramble:scrambleText,event:$('event').value,at:new Date().toISOString()};
+  if(deviceMoves)row.moves=deviceMoves;
+  deviceMoves='';devices?.stopped();
+  lab.add(row);
+  if(!arena?.finish(row.penalty==='DNF'?'DNF':value(row)))void newScramble();
 });
 const lab=createLab(document,()=>engine.reset());
 engine.inspectionEnabled=lab.inspection;
@@ -80,6 +93,8 @@ let focused=false;
 function syncFocus(){
   const active=engine.phase==='running';
   if(active===focused)return;
+  if(active)arena?.started();
+  else $('laptop').classList.remove('externalLost');
   focused=active;
   if(!active)$('laptop').classList.remove('linkLost');
   stage.classList.toggle('solving',active);
@@ -88,6 +103,8 @@ function syncFocus(){
   if(active)document.activeElement?.blur?.();
 }
 function manual(){
+  if(arena?.blocked()||lab.busy())return;
+  if(devices?.connected()&&engine.phase!=='running'&&(!engine.inspectionEnabled||engine.inspectAt!==null))return;
   engine.manualToggle(performance.now());
   syncFocus();
 }
@@ -120,12 +137,18 @@ function inspectionDisplay(now){
 }
 function laptopLoop(now) {
   if(cameraSource==='phone') checkLink(now);
+  const locked=arena?.active()||false,blocked=arena?.blocked()||false;
+  const unavailable=engine.phase==='running'||engine.inspectAt!==null;
+  $('nextScramble').disabled=$('event').disabled=unavailable||locked;
+  $('manualStopStart').disabled=blocked;
   if(lab.busy()){
     if(engine.phase==='arming'||engine.phase==='ready')engine.reset();
     if(cameraSource==='phone')syncPhase();
     requestAnimationFrame(laptopLoop);return;
   }
-  engine.update(now);
+  if(blocked){
+    if(engine.phase==='arming'||engine.phase==='ready')engine.reset();
+  }else engine.update(now);
   $('leftStatus').classList.toggle('on',engine.left);
   $('rightStatus').classList.toggle('on',engine.right);
   $('leftStatus').textContent=engine.left?'LEFT · RESTING':'LEFT · OFF';
@@ -155,6 +178,11 @@ function laptopLoop(now) {
       $('help').textContent=cameraSource==='key'?'Press Space to inspect':phase==='ready'?'Lift to inspect':'Hold and lift both hands to inspect';
     }
   }
+  if(devices?.connected()&&!inspecting&&phase!=='running'){
+    $('help').textContent=engine.inspectionEnabled?'Press Space to inspect, then use your device':'Use your connected device to start';
+  }
+  if(blocked){$('phase').textContent='Battle';$('help').textContent=$('roundText').textContent}
+  if(devices?.connected()&&phase!=='running'&&(!engine.inspectionEnabled||inspecting))$('manualStopStart').disabled=true;
   const time=inspecting?inspectionDisplay(now):display(engine.elapsed(now));
   const buttonLabel=phase==='running'?'Stop':engine.inspectionEnabled&&!inspecting?'Inspect':'Start';
   if($('manualStopStart').textContent!==buttonLabel)$('manualStopStart').textContent=buttonLabel;
@@ -164,7 +192,8 @@ function laptopLoop(now) {
   $('clock').textContent=time;
   $('clock').className='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
   $("hostButton").disabled=phase==='running';
-  $('nextScramble').disabled=$('event').disabled=inspecting||phase==='running';
+  for(const id of ['accountOpen','devicesOpen','arenaOpen','deviceStrip'])$(id).inert=inspecting||phase==='running';
+  $('accountOpen').disabled=locked;
   requestAnimationFrame(laptopLoop);
 }
 lab.render();requestAnimationFrame(laptopLoop);
@@ -341,7 +370,9 @@ async function listCameraDevices(){
   }
 }
 function selectCameraSource(mode){
-  if(!['key','phone','local'].includes(mode)||mode===cameraSource)return;
+  if(!['key','phone','local'].includes(mode))return;
+  if(devices?.connected())devices.disconnect();
+  if(mode===cameraSource)return;
   if(engine.phase==='running'&&!confirm('Switch inputs and discard the current unfinished solve?'))return;
   closeHost();
   releaseCamera();
@@ -443,7 +474,7 @@ function syncPhase(force=false,echo){
   let phase=engine.manual?'manual':engine.phase;
   if(engine.inspectionEnabled && phase==='ready')phase=engine.inspectAt===null?'inspectReady':'solveReady';
   if(engine.inspectAt!==null && phase==='idle')phase='inspect';
-  if(lab.busy())phase='paused';
+  if(lab.busy()||arena?.blocked())phase='paused';
   if(connection?.open && (force||phase!==lastPhase)){
     connection.send({phase,...padPrefs,echo});
     lastPhase=phase;
@@ -469,7 +500,7 @@ function accept(c){
     lastSignal=now;
     if(m.type==='cancel')engine.cancelTouch();
     else if(m.type==='pads'&&typeof m.left==='boolean'&&typeof m.right==='boolean'){
-      if(!engine.manual&&!lab.busy()){
+      if(!engine.manual&&!lab.busy()&&!arena?.blocked()){
         engine.touch(m.left,m.right,m.stamp,now);
         syncFocus();
       }
@@ -511,3 +542,29 @@ function startHost(){
 $('hostButton').onclick=startHost;
 selectCameraSource('key');
 void newScramble();
+const cloud=createCloud({$,lab,
+  canUpdate:()=>!arena?.active()&&engine.phase!=='running'&&engine.inspectAt===null&&
+   (!lab.busy()||$('accountPanel').open),
+  onProfile:()=>{engine.inspectionEnabled=lab.inspection}
+});
+devices=createDevices({$,select:selectCameraSource,scramble:()=>scrambleText,
+  running:()=>engine.phase==='running',
+  canStart:()=>!lab.busy()&&!arena?.blocked()&&engine.phase!=='running'&&
+    (!engine.inspectionEnabled||engine.inspectAt!==null),
+  start:offset=>{
+    engine.start(performance.now()-offset,null,true);syncFocus();return engine.phase==='running';
+  },
+  finish:(ms,log)=>{
+    if(engine.phase!=='running')return;
+    deviceMoves=log;
+    engine.manualToggle(Number.isFinite(ms)?engine.startedAt+ms:performance.now());
+    syncFocus();
+  },
+  cancel:()=>{engine.reset();syncFocus()},
+  lost:()=>$('laptop').classList.add('externalLost')
+});
+arena=createArena({$,cloud,newScramble,setScramble,
+  setEvent:event=>{$('event').value=event;lab.changePuzzle()},
+  reset:()=>{engine.reset();syncFocus()},
+  disconnectDevices:()=>devices.disconnect()
+});

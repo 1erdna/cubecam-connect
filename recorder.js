@@ -1,5 +1,5 @@
-// 1ERDNA Cube Lab — website-only manual recording, with optional browser-tab capture.
-// Website-only mode draws our own Cube Lab session canvas. It never sees other tabs,
+// 1erdna Lab — website-only manual recording, with optional browser-tab capture.
+// Website-only mode draws our own 1erdna Lab session canvas. It never sees other tabs,
 // system windows, or desktop pixels. No uploads or external recording services.
 const rec = id => document.getElementById(id);
 const startButton = rec('startScreenRecording');
@@ -149,9 +149,9 @@ function drawStudio() {
   studio.fillStyle='#05070b';studio.fillRect(0,0,w,h);
   studio.fillStyle=c.blue;studio.fillRect(48,82,1184,2);
 
-  label('1E  /  1ERDNA',48,59,{size:29,bold:true,color:c.bright});
-  label('CUBE LAB  /  PRACTICE RECORDING',251,56,{size:13,bold:true,color:c.muted});
-  label('CUBE LAB  •  VIDEO ONLY',1231,56,{size:13,color:c.blue,align:'right'});
+  label('1erdna Lab',48,59,{size:29,bold:true,color:c.bright});
+  label('PRACTICE RECORDING',251,56,{size:13,bold:true,color:c.muted});
+  label('1erdna Lab  •  VIDEO ONLY',1231,56,{size:13,color:c.blue,align:'right'});
   studio.strokeStyle='#2b4860';studio.lineWidth=1;studio.beginPath();studio.moveTo(48,84);studio.lineTo(1232,84);studio.stroke();
 
   panel(48,108,755,161);
@@ -182,7 +182,7 @@ function drawStudio() {
     label(rec(id)?.textContent?.trim()||'—',x,604,{size:23,bold:true,color:c.foreground});
   });
 
-  label('1ERDNA / BUILD SPEED. BEAT TIME.',48,685,{size:12,bold:true,color:c.muted});
+  label('1erdna Lab / BUILD SPEED. BEAT TIME.',48,685,{size:12,bold:true,color:c.muted});
   label('RECORDED LOCALLY  •  VIDEO ONLY',1230,685,{size:12,color:c.muted,align:'right'});
 }
 
@@ -262,10 +262,10 @@ async function startRecording(){
     return;
   }
   pending=true;target.disabled=true;startButton.disabled=true;stopButton.disabled=true;
-  badgeStatus(streamMode==='website'?'PREPARING CUBE LAB…':'SELECT A TAB…','processing');
+  badgeStatus(streamMode==='website'?'PREPARING 1erdna Lab…':'SELECT A TAB…','processing');
   message.textContent=streamMode==='website'
     ?'Preparing…'
-    :'In the browser prompt, choose the Cube Lab tab or window to share.';
+    :'In the browser prompt, choose the 1erdna Lab tab or window to share.';
 
   try{
     if(streamMode==='website'){
@@ -312,7 +312,7 @@ async function startRecording(){
       player.src=clipUrl;
       const ext=type.includes('mp4')?'mp4':'webm';
       downloadLink.href=clipUrl;
-      downloadLink.download='1erdna-cubelab-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext;
+      downloadLink.download='1erdna-lab-'+new Date().toISOString().replace(/[:.]/g,'-')+'.'+ext;
       sizeText.textContent=(blob.size/(1024*1024)).toFixed(1)+' MB · '+ext.toUpperCase();
       result.classList.remove('hidden');
       // The local replay vault listens for this event. No network upload occurs.

@@ -140,7 +140,7 @@ export function analysis({get,saveMarks,clips}){
    recorder.onerror=()=>{stopExport(true);note.textContent='Export failed. Try a different browser.'};
    function elLink(blob){
     const link=document.createElement('a');link.href=URL.createObjectURL(blob);urls.push(link.href);
-    link.download='cube-lab-analysis.'+(blob.type.includes('mp4')?'mp4':'webm');
+    link.download='1erdna-lab-analysis.'+(blob.type.includes('mp4')?'mp4':'webm');
     link.textContent='Download silent video with timer';return link;
    }
    function paint(){

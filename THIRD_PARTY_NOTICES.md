@@ -1,6 +1,6 @@
 # Third-party licenses and design provenance
 
-1ERDNA Cube Lab is a static HTML/CSS/JavaScript website. The **Studio v3 enhancements**
+1erdna Lab is a static HTML/CSS/JavaScript website. The **Studio v3 enhancements**
 (visual cube renderer, solve performance graph, replay gallery, draggable zones, and
 styling in `cube-preview.js`, `performance.js`, `replay-gallery.js`,
 `zone-drag.js`, and `enhancements.css`) were written specifically for this project.
@@ -13,11 +13,14 @@ The application already uses these third-party dependencies:
   scrambles. The project describes licensing under the **Mozilla Public License 2.0**
   (and also GPL for original contributions; check project for vendored components).
   Repository and licensing: https://github.com/cubing/cubing.js
-- **PeerJS 1.5.5**, loaded from cdnjs for optional paired-phone connections:
+- **PeerJS 1.5.5**, loaded from cdnjs for phone pairing and private battles:
   **MIT License**. https://github.com/peers/peerjs
 - **MediaPipe Tasks Vision 0.10.32**, loaded on demand from jsDelivr and Google's
   hand-landmarker model endpoint to detect hands: **Apache License 2.0** for the
   MediaPipe implementation. https://github.com/google-ai-edge/mediapipe
+- **Puter.js v2** provides optional authentication and per-user data storage. https://docs.puter.com/
+- **gan-web-bluetooth 3.0.2** via esm.sh provides GAN device support (MIT). https://github.com/afedotov/gan-web-bluetooth
+- **cubing/bluetooth** provides additional smart puzzle support under the cubing.js license.
 - **Browser-native APIs**: Canvas 2D, MediaRecorder, MediaDevices,
   IndexedDB, localStorage and WebRTC: browser features, not new bundled packages.
 

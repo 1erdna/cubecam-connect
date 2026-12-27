@@ -2,10 +2,11 @@ import {display} from './solve-time.mjs';
 import {emptyLab,validRow,value,summary,average,personal,trend,readBackup} from './stats.mjs';
 const fmt=t=>t===Infinity?'DNF':display(t);
 const date=at=>new Date(at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-const key='cubeLab.practice.v21';
+const guestKey='cubeLab.practice.v21';
 export function createLab(doc,reset){
  const $=id=>doc.getElementById(id),el=tag=>doc.createElement(tag);
  const event=()=>$('event').value;
+ let key=guestKey,guestData,notifySync=()=>{};
  let data=emptyLab(),snapshot=null,undo=null,noticeTimer,points=[],selected,blocked=false;
  const warn=message=>{$('saveWarning').hidden=false;$('saveWarning').textContent=message};
  try{
@@ -27,7 +28,7 @@ export function createLab(doc,reset){
    }
    const next=JSON.stringify(data);
    localStorage.setItem(key,next);snapshot=next;
-   $('saveWarning').hidden=true;
+   $('saveWarning').hidden=true;notifySync();
   }catch{warn('Could not save changes. Export a backup before closing.')}
  }
  const active=()=>data.selected[event()]||'main';
@@ -90,7 +91,7 @@ export function createLab(doc,reset){
   $('editHeading').textContent='Solve #'+n;
   $('result').textContent=fmt(value(r));
   $('rawTime').textContent=date(r.at)+' · Raw time '+display(r.ms);
-  $('solveMoves').textContent=r.scramble||'';
+  $('solveMoves').textContent=(r.scramble||'')+(r.moves?' · Solution ('+r.moves.split(' ').length+' turns) '+r.moves:'');
   for(const [id,p] of [['clean',''],['plus','+2'],['dnf','DNF']])$(id).setAttribute('aria-pressed',String((r.penalty||'')===p));
   $('editDialog').showModal();
  }
@@ -244,7 +245,21 @@ export function createLab(doc,reset){
  const dialogs=['editDialog','sessionDialog','dashboard'].map($);
  for(const d of dialogs)d.addEventListener('close',()=>doc.activeElement?.blur?.());
  for(const button of doc.querySelectorAll('dialog [data-close]'))button.onclick=()=>button.closest('dialog').close();
- return {add,render,busy:()=>dialogs.some(d=>d.open)||$('trainer')?.open||$('analysis')?.open,changePuzzle(){undo=null;render()},
+ function profile(id){
+  if(blocked)throw Error('Storage unavailable');
+  const next=id?'1erdna.profile.'+id:guestKey;
+  const text=localStorage.getItem(next);
+  const fresh=text?JSON.parse(text):id?emptyLab():guestData;
+  if(!fresh||!fresh.rows.every(validRow))throw Error('Invalid profile');
+  if(id)guestData=data;
+  data=fresh;snapshot=text;key=next;undo=null;reset();render();
+ }
+ return {add,render,profile,guest:()=>guestData,data:()=>structuredClone(data),onSave:f=>notifySync=f,
+  replace(next){
+   if(blocked||snapshot!==localStorage.getItem(key))throw Error('Storage conflict');
+   const value=JSON.stringify(next);localStorage.setItem(key,value);snapshot=value;
+   data=next;undo=null;render();
+  },busy:()=>dialogs.some(d=>d.open)||$('trainer')?.open||$('analysis')?.open||$('arenaPanel')?.open||$('devicesPanel')?.open||$('accountPanel')?.open,changePuzzle(){undo=null;render()},
   get inspection(){return data.inspect},
   toggleInspection(){data.inspect=!data.inspect;update();return data.inspect}};
 }

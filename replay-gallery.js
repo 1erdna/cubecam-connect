@@ -1,4 +1,4 @@
-import {analysis} from './analysis.mjs?v=lab23';
+import {analysis} from './analysis.mjs?v=lab31';
 // Browser-local Replay Vault. Clips are never uploaded and are not placed in localStorage.
 // The browser can clear site storage, so Download is the safe way to keep a clip.
 const list=document.getElementById('replayList');
@@ -12,7 +12,7 @@ if(list){
  let database=null,previewUrl=null;
  const say=text=>{status.textContent=text};
  const formatSize=bytes=>(bytes/(1024*1024)).toFixed(1)+' MB';
- const safeName=name=>String(name||'cube-lab-replay.webm').replace(/[^a-zA-Z0-9._-]/g,'_');
+ const safeName=name=>String(name||'1erdna-lab-replay.webm').replace(/[^a-zA-Z0-9._-]/g,'_');
  function openDb(){
   return new Promise((resolve,reject)=>{
    if(!('indexedDB'in window))return reject(new Error('IndexedDB is unavailable'));

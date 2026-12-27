@@ -1,10 +1,16 @@
-# 1ERDNA Cube Lab
+# 1erdna Lab
 
-[Open Cube Lab](https://1erdna.github.io/cubecam-connect/) for speedcubing practice with 2×2 through 5×5, Mirror Cube and Pyraminx. Each puzzle has its own solve history and averages.
+[Open 1erdna Lab](https://1erdna.github.io/cubecam-connect/) for speedcubing practice with 2×2 through 5×5, Mirror Cube and Pyraminx. Each puzzle has its own solve history and averages.
 
 Follow the highlighted moves at 0.25× to 2× speed. **Rw** turns the two right layers together. Lowercase Pyraminx moves turn only the tips. Mirror Cube uses 3×3 notation.
 
 Press **Space** to start and stop. During a solve the dashboard fades away, leaving the clock centered in the current tab. Press **Space** or tap the clock to stop.
+
+## Play and connect
+
+- **Battle** opens a private, first-to-three match. Share the link with one opponent. Both players scramble, select Ready, then start independently. Results are self-reported. The last 25 completed matches stay on this browser.
+- **Account** uses Puter sign-in. Solves, sessions, goals and inspection settings sync after changes and periodically while active. Copy guest data explicitly. Sync uses a private change log, so deleting a time removes it from the visible history but earlier cloud entries can still contain it. Signing out restores the guest profile. Local caches remain on the device.
+- **Devices** pairs compatible Bluetooth 3×3 cubes and GAN timers in Web Bluetooth browsers. Apply the displayed scramble from solved, arm the cube, then turn without rotating the cube. If a move is missed, stop with Space. A wired Stackmat needs a compatible data cable, audio input and browser microphone permission. Audio is processed locally.
 
 ## Practice
 
@@ -27,6 +33,6 @@ Press **Space** to start and stop. During a solve the dashboard fades away, leav
 
 The laptop saves your time and switches to minutes and seconds at **1:00.00**. Pairing requires internet access and uses touch events only. Spacebar timing and laptop webcam detection are also available.
 
-History and replays stay in your browser. Download important recordings before clearing site data.
+Recordings and training results stay in your browser. Download important recordings before clearing site data.
 
 [Third-party notices](THIRD_PARTY_NOTICES.md)
