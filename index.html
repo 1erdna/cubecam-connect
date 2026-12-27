@@ -12,12 +12,12 @@
   <link rel="stylesheet" href="practice.css?v=puzzles-1">
   <link rel="stylesheet" href="lab.css?v=lab21">
   <link rel="stylesheet" href="studio.css?v=lab23">
-  <link rel="stylesheet" href="connect.css?v=lab31">
+  <link rel="stylesheet" href="connect.css?v=32">
   <script type="module" src="trainer.mjs?v=lab23"></script>
   <script>if(new URLSearchParams(location.search).get("mode")==="phone") location.replace("phone.html"+location.search)</script>
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-  <script type="module" src="app.js?v=lab31"></script>
+  <script type="module" src="app.js?v=32"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=locked-20261014-v1">
   <script type="module" src="recorder.js?v=lab31"></script>
   <script type="module" src="cube-preview.js?v=lab23"></script>
@@ -53,6 +53,7 @@
       </select>
     </div>
   </header>
+  <small hidden id="temporaryNote">Temporary practice · Times and matches disappear on reload. Cloud sync is off.</small>
   <section class="sequence" aria-label="Scramble">
     <div id="scramble">Loading scramble…</div>
     <button id="nextScramble" aria-label="Generate a new scramble" title="New scramble">↻</button>

@@ -11,13 +11,14 @@ export function winner(a,b){
  if(a===b)return 0;
  return b==='DNF'||(a!=='DNF'&&a<b)?1:-1;
 }
-export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disconnectDevices}){
+export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disconnectDevices,running=()=>false,temporary=false}){
  const invite=location.hash.match(/^#battle=([a-f0-9]{32})$/)?.[1];
  const panel=$('arenaPanel'),message=text=>$('raceState').textContent=text;
  let peer,channel,host,me,other,round=0,wins,losses,mine,theirs,ready,remoteReady,remoteRunning,
   active=false,go=false,ended=false,expiry,ownEvent,log=[],roundDone=false;
+ let interrupted=false,sessionLog=[];
  const historyKey=()=>'1erdna.matches.'+cloud.id();
- const history=()=>{try{return JSON.parse(localStorage.getItem(historyKey()))||[]}catch{return []}};
+ const history=()=>{try{return temporary?sessionLog:JSON.parse(localStorage.getItem(historyKey()))||[]}catch{return []}};
  function showHistory(){
   const rows=history();
   $('matchHistory').textContent=rows.length?'':'No completed battles yet.';
@@ -44,6 +45,13 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
  function send(msg){if(channel?.open)channel.send({...msg,round})}
  function stop(reason='Room closed.'){
   clearTimeout(expiry);
+  if(active&&running()){
+   // Losing the peer must not discard an in-progress local solve.
+   interrupted=true;
+   const lost=peer;peer=channel=null;lost?.destroy();
+   return;
+  }
+  interrupted=false;
   const old=peer,wasActive=active;
   peer=channel=null;active=go=ended=false;round=0;
   old?.destroy();
@@ -51,14 +59,14 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
   $('hostRace').disabled=$('joinRace').disabled=false;
   $('arenaOpen').disabled=false;
   if(wasActive){
-   disconnectDevices();reset();setEvent(ownEvent);void newScramble();
-   if(reason!=='Room closed.'){showHistory();panel.showModal()}
+   reset();setEvent(ownEvent);void newScramble();
+   if(reason!=='Room closed.'){showHistory();if(!panel.open)panel.showModal()}
   }
   message(reason);
  }
  function begin(n,event,scramble){
-  if(!active){ownEvent=$('event').value;disconnectDevices();active=true;wins=losses=0;log=[]}
-  round=n;mine=theirs=null;roundDone=ready=remoteReady=remoteRunning=go=false;
+  if(!active){ownEvent=$('event').value;if(ownEvent!==event)disconnectDevices();active=true;wins=losses=0;log=[]}
+  clearTimeout(expiry);round=n;mine=theirs=null;roundDone=ready=remoteReady=remoteRunning=go=false;
   reset();setEvent(event);setScramble(scramble);
   panel.close();$('arenaOpen').disabled=true;$('match').hidden=false;draw();
  }
@@ -72,7 +80,7 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
  }
  function advance(){
   if(host&&ready&&remoteReady&&!go&&!ended){
-   if(roundDone){void hostRound();return}
+   if(roundDone){draw();void hostRound();return}
    go=true;send({type:'go'});
   }
   draw();
@@ -86,7 +94,8 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
    if(wins===3||losses===3){
     ended=true;
     const row={name:other,score:wins+' – '+losses,at:Date.now(),rounds:log};
-    try{localStorage.setItem(historyKey(),JSON.stringify([row,...history()].slice(0,25)))}catch{}
+    if(temporary)sessionLog.unshift(row);
+    else try{localStorage.setItem(historyKey(),JSON.stringify([row,...history()].slice(0,25)))}catch{}
    }
   }
   draw();
@@ -94,7 +103,7 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
  function receive(m){
   if(!m||ended)return;
   if(m.type==='hello'&&!other){
-   other=cleanName(m.name);clearTimeout(expiry);
+   other=cleanName(m.name);
    if(host)void hostRound();
    return;
   }
@@ -114,7 +123,11 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
   channel=c;
   c.on('open',()=>{if(c===channel)send({type:'hello',name:me})});
   c.on('data',m=>{if(c===channel)receive(m)});
-  const lost=()=>{if(c===channel)stop('Opponent disconnected. Create a new room to play again.')};
+  const lost=()=>{
+   if(c!==channel)return;
+   if(ended){channel=null;return}
+   stop('Opponent disconnected. Create a new room to play again.');
+  };
   c.on('close',lost);c.on('error',lost);
  }
  function connect(isHost){
@@ -157,10 +170,12 @@ export function createArena({$,cloud,newScramble,setScramble,setEvent,reset,disc
  if(invite){$('arenaOpen').click();message('You have a battle invite. Join to share your display name and round times with your opponent.')}
  return {
   active:()=>active,
+  tick(){if(interrupted&&!running())stop('Opponent disconnected. Your timer is back in solo mode.')},
   blocked:()=>active&&(!go||mine!=null),
   started(){if(active&&go&&mine==null)send({type:'running'})},
   finish(time){
    if(!active)return false;
+   if(interrupted)return true;
    if(go&&mine==null){
     mine=time;send({type:'result',time});finish();
    }

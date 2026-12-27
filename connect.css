@@ -36,3 +36,13 @@ dialog.linkPanel{width:min(480px,94vw)}
  #laptop .topbar{gap:5px}
 }
 @media(max-width:340px){#laptop .wordmark svg{display:none}}
+#temporaryNote{display:block;text-align:center;color:#a9dfff;margin-bottom:8px}
+@media(max-width:660px),(pointer:coarse){
+ #laptop #connectBar button,#laptop #match button,#laptop .timerActions button,#laptop #deviceStrip button,.lab button,.lab select,.lab input:not([type=range]){min-height:42px}
+ #laptop #connectBar{margin-bottom:0}
+ .lab input:not([type=range]),.lab select{font-size:16px}
+ #laptop #solveStage:not(.solving){padding:8px 0;min-height:255px}
+ #laptop .timerActions{margin-top:12px}
+ #laptop .sequence{margin-bottom:10px}
+ .lab header{position:sticky;top:-16px;background:#08172b;z-index:2;padding-block:6px}
+}

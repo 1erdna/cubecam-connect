@@ -35,7 +35,7 @@ let host;
 class Peer extends EventEmitter{
  constructor(id){super();if(id)host=this;queueMicrotask(()=>this.emit('open'))}
  connect(){
-  const a=new EventEmitter(),b=new EventEmitter();
+  const a=new EventEmitter(),b=new EventEmitter();host.side=b;
   for(const [l,r] of [[a,b],[b,a]]){
    l.open=true;l.send=m=>queueMicrotask(()=>r.emit('data',m));l.close=()=>r.emit('close');
   }
@@ -51,8 +51,8 @@ function player(name,url){
  globalThis.location=new URL(url);
  const nodes={},$=id=>nodes[id]??={value:'',addEventListener(){},close(){},showModal(){},click(){this.onclick()}};
  $('event').value='333';
- const arena=createArena({$,cloud:{name:()=>name,id:()=>name},newScramble:async()=>{$('scramble').textContent="F U R'"},setScramble:s=>$('scramble').textContent=s,setEvent:e=>$('event').value=e,reset(){},disconnectDevices(){}});
- return {$,arena};
+ let running=false;const arena=createArena({$,running:()=>running,cloud:{name:()=>name,id:()=>name},newScramble:async()=>{$('scramble').textContent="F U R'"},setScramble:s=>$('scramble').textContent=s,setEvent:e=>$('event').value=e,reset(){},disconnectDevices(){}});
+ return {$,arena,run:v=>running=v};
 }
 const left=player('Left','https://example.test/');
 left.$('arenaOpen').click();left.$('hostRace').click();await flush();
@@ -72,3 +72,21 @@ for(let i=1;i<=3;i++){
 assert.equal(left.$('roundText').textContent,'Match won');
 assert.equal(right.$('roundText').textContent,'Match lost');
 console.log('Passed: simulated private battle, duplicate results, cloud merge, cable signal decoding, cube turns.');
+const p1=player('Host','https://example.test/');
+p1.$('arenaOpen').click();p1.$('hostRace').click();await flush();
+const p2=player('Guest',p1.$('invite').value);
+p2.$('joinRace').click();await flush();
+for(const side of [p1,p2])side.$('readyUp').click();
+await flush();
+p1.arena.finish('DNF');p2.arena.finish('DNF');await flush();
+assert.match(p2.$('roundText').textContent,/Tie/);
+for(const side of [p1,p2])side.$('readyUp').click();
+await flush();
+assert.match(p1.$('roundText').textContent,/Round 2/);
+for(const side of [p1,p2])side.$('readyUp').click();
+await flush();
+p1.run(true);host.side.emit('close');p1.arena.tick();
+assert.equal(p1.arena.active(),true,'Do not discard an in-progress solve on link loss');
+p1.run(false);assert(p1.arena.finish(15670));p1.arena.tick();
+assert(!p1.arena.active());assert.equal(p1.$('arenaOpen').disabled,false);
+console.log('Passed: ties, next round and mid-solve disconnection.');

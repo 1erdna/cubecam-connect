@@ -1,33 +1,53 @@
+import {changes,merge} from './cloud.mjs?v=32';
 import {display} from './solve-time.mjs';
 import {emptyLab,validRow,value,summary,average,personal,trend,readBackup} from './stats.mjs';
 const fmt=t=>t===Infinity?'DNF':display(t);
 const date=at=>new Date(at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
 const guestKey='cubeLab.practice.v21';
-export function createLab(doc,reset){
+export function createLab(doc,reset,temporary=false){
+ // Temporary practice keeps times and sessions out of regular account data.
+ const memory=new Map();
+ const storage=temporary?{getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)}:{
+  getItem:k=>globalThis.localStorage.getItem(k),setItem:(k,v)=>globalThis.localStorage.setItem(k,v)
+ };
  const $=id=>doc.getElementById(id),el=tag=>doc.createElement(tag);
  const event=()=>$('event').value;
  let key=guestKey,guestData,notifySync=()=>{};
  let data=emptyLab(),snapshot=null,undo=null,noticeTimer,points=[],selected,blocked=false;
  const warn=message=>{$('saveWarning').hidden=false;$('saveWarning').textContent=message};
  try{
-  snapshot=localStorage.getItem(key);
+  snapshot=storage.getItem(key);
   if(snapshot!==null){
    const saved=JSON.parse(snapshot);
    if(saved.version!==21||!saved.rows.every(validRow)||!Array.isArray(saved.sessions))throw Error();
    data=saved;
   }else{
-   const old=JSON.parse(localStorage.getItem('cubecam-connect-solves-v1')||'[]');
+   const old=JSON.parse(storage.getItem('cubecam-connect-solves-v1')||'[]');
    data.rows=old.filter(validRow);
   }
  }catch{blocked=true;warn('Storage unavailable. Export a backup before closing.')}
+ // Apply just this tab's edits on top of the most recent browser snapshot.
+ // Never diff a stale tab against another tab's cloud checkpoint.
+ const initial=structuredClone(data);
+ function refresh(){
+  if(blocked)throw Error('Storage unavailable');
+  const stored=storage.getItem(key);
+  if(stored===snapshot)return false;
+  if(stored===null)throw Error('Storage cleared elsewhere');
+  const other=JSON.parse(stored);
+  if(other.version!==21||!other.rows.every(validRow)||!Array.isArray(other.sessions))throw Error('Invalid history');
+  const base=snapshot?JSON.parse(snapshot):key===guestKey?initial:emptyLab();
+  const patch=changes(base,data);
+  data=merge([changes(emptyLab(),other),patch],data.selected);
+  snapshot=stored;undo=null;
+  return true;
+ }
  function save(){
   if(blocked)return;
   try{
-   if(localStorage.getItem(key)!==snapshot){
-    warn('Another tab changed your history. Save a backup here and reload before continuing.');return;
-   }
+   refresh();
    const next=JSON.stringify(data);
-   localStorage.setItem(key,next);snapshot=next;
+   storage.setItem(key,next);snapshot=next;
    $('saveWarning').hidden=true;notifySync();
   }catch{warn('Could not save changes. Export a backup before closing.')}
  }
@@ -80,7 +100,7 @@ export function createLab(doc,reset){
  }
  function add(r){
   const prior=summary(all()).best;
-  r.session=active();
+  r.session=active();r.uid??=crypto.randomUUID();
   data.rows.unshift(r);update();$('history').scrollTop=0;
   if(r.penalty)notify(r.penalty==='DNF'?'Inspection · DNF':'Inspection +2 · '+fmt(value(r)));
   else if(prior!==null&&value(r)<prior)notify('✦  Personal best  ·  '+fmt(value(r)));
@@ -237,6 +257,7 @@ export function createLab(doc,reset){
    const imported=readBackup(JSON.parse(await file.text()),event());
    if(!confirm('Add '+imported.rows.length+' solves as new sessions? Existing sessions stay intact. Unlabeled csTimer puzzles use the current puzzle.'))return;
    data.sessions.push(...imported.sessions);
+   for(const row of imported.rows)row.uid=crypto.randomUUID();
    data.rows=data.rows.concat(imported.rows).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
    data.goals={...imported.goals,...data.goals};
    undo=null;update();$('scope').value='all';dashboard();
@@ -248,16 +269,18 @@ export function createLab(doc,reset){
  function profile(id){
   if(blocked)throw Error('Storage unavailable');
   const next=id?'1erdna.profile.'+id:guestKey;
-  const text=localStorage.getItem(next);
+  const text=storage.getItem(next);
   const fresh=text?JSON.parse(text):id?emptyLab():guestData;
   if(!fresh||!fresh.rows.every(validRow))throw Error('Invalid profile');
   if(id)guestData=data;
+  selected=null;clearTimeout(noticeTimer);$('notice').hidden=true;
   data=fresh;snapshot=text;key=next;undo=null;reset();render();
  }
- return {add,render,profile,guest:()=>guestData,data:()=>structuredClone(data),onSave:f=>notifySync=f,
+ return {add,render,profile,refresh(){if(refresh()){render();return true}return false},
+  guest:()=>JSON.parse(storage.getItem(guestKey)||'null')||guestData,data:()=>structuredClone(data),onSave:f=>notifySync=f,
   replace(next){
-   if(blocked||snapshot!==localStorage.getItem(key))throw Error('Storage conflict');
-   const value=JSON.stringify(next);localStorage.setItem(key,value);snapshot=value;
+   if(blocked||snapshot!==storage.getItem(key))throw Error('Storage conflict');
+   const value=JSON.stringify(next);storage.setItem(key,value);snapshot=value;
    data=next;undo=null;render();
   },busy:()=>dialogs.some(d=>d.open)||$('trainer')?.open||$('analysis')?.open||$('arenaPanel')?.open||$('devicesPanel')?.open||$('accountPanel')?.open,changePuzzle(){undo=null;render()},
   get inspection(){return data.inspect},

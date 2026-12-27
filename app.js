@@ -1,8 +1,8 @@
-import {createDevices} from './devices.mjs';
-import {createArena} from './arena.mjs';
-import {createCloud} from './cloud.mjs';
+import {createDevices} from './devices.mjs?v=32';
+import {createArena} from './arena.mjs?v=32';
+import {createCloud} from './cloud.mjs?v=32';
 import {value} from './stats.mjs';
-import { createLab } from './lab.mjs?v=lab31';
+import { createLab } from './lab.mjs?v=32';
 import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
 import { TimerEngine } from './timer-engine.mjs?v=lab23';
@@ -60,8 +60,13 @@ async function newScramble() {
   scrambleText='';
   $('scramble').textContent='Generating scramble…';
   try {
-    if(!scrambleModule) scrambleModule=await import('https://cdn.cubing.net/v0/js/cubing/scramble');
-    const alg=await scrambleModule.randomScrambleForEvent(event==='mirror'?'333':event);
+    let deadline;
+    const generate=async()=>{
+      if(!scrambleModule)scrambleModule=await import('https://cdn.cubing.net/v0/js/cubing/scramble');
+      return scrambleModule.randomScrambleForEvent(event==='mirror'?'333':event);
+    };
+    const timeout=new Promise((_,reject)=>{deadline=setTimeout(()=>reject(Error('Scramble timeout')),7000)});
+    const alg=await Promise.race([generate(),timeout]).finally(()=>clearTimeout(deadline));
     if(job!==scrambleGeneration)return;
     scrambleText=alg.toString();$('scrambleHint').textContent='cubing.js scramble';
   } catch(err) {
@@ -78,7 +83,12 @@ const engine=new TimerEngine(ms=>{
   lab.add(row);
   if(!arena?.finish(row.penalty==='DNF'?'DNF':value(row)))void newScramble();
 });
-const lab=createLab(document,()=>engine.reset());
+const temporary=new URLSearchParams(location.search).get('practice')==='temporary';
+const lab=createLab(document,()=>engine.reset(),temporary);
+if(temporary){
+ $('temporaryNote').hidden=false;
+ $('accountOpen').hidden=true;
+}
 engine.inspectionEnabled=lab.inspection;
 $('inspection').addEventListener('click',()=>{
   engine.reset();
@@ -137,6 +147,7 @@ function inspectionDisplay(now){
 }
 function laptopLoop(now) {
   if(cameraSource==='phone') checkLink(now);
+  arena?.tick();
   const locked=arena?.active()||false,blocked=arena?.blocked()||false;
   const unavailable=engine.phase==='running'||engine.inspectAt!==null;
   $('nextScramble').disabled=$('event').disabled=unavailable||locked;
@@ -155,7 +166,7 @@ function laptopLoop(now) {
   $('rightStatus').textContent=engine.right?'RIGHT · RESTING':'RIGHT · OFF';
   const phase=engine.phase;
   const phrases={idle:['HANDS DOWN','Place both hands in the zones.'],arming:['HOLD','Keep both hands still.'],ready:['READY','Lift hands to start.'],running:['SOLVING','Rest both hands to stop.'],stopped:['SAVED','Ready for the next solve.']};
-  if(cameraSource==='key')phrases.idle=['Ready','Press Space to start'];
+  if(cameraSource==='key')phrases.idle=['Ready',matchMedia('(pointer: coarse), (max-width: 660px)').matches?'Tap Start to begin':'Press Space to start'];
   if(cameraSource==='phone'){
     phrases.idle=['PHONE PADS',connection?.open?'Place a hand on each pad.':'Pair your phone or press Space to start.'];
     phrases.running[1]=engine.manual||!connection?.open?'Press Space to stop.':'Touch both pads to stop.';
@@ -173,9 +184,9 @@ function laptopLoop(now) {
   if(engine.inspectionEnabled && phase!=='running'){
     if(inspecting){
       $('phase').textContent=phase==='ready'?'Ready · lift to solve':phase==='arming'?'Hold steady':'Inspection';
-      $('help').textContent=cameraSource==='key'?'Press Space to start the solve':'Hold both hands, then lift to start · or press Space';
+      $('help').textContent=cameraSource==='key'?'Tap Start or press Space to solve':'Hold both hands, then lift to start · or press Space';
     }else if(phase==='idle'||phase==='ready'){
-      $('help').textContent=cameraSource==='key'?'Press Space to inspect':phase==='ready'?'Lift to inspect':'Hold and lift both hands to inspect';
+      $('help').textContent=cameraSource==='key'?'Tap Inspect or press Space':phase==='ready'?'Lift to inspect':'Hold and lift both hands to inspect';
     }
   }
   if(devices?.connected()&&!inspecting&&phase!=='running'){
@@ -542,7 +553,7 @@ function startHost(){
 $('hostButton').onclick=startHost;
 selectCameraSource('key');
 void newScramble();
-const cloud=createCloud({$,lab,
+const cloud=temporary?{name:()=>'',id:()=>''}:createCloud({$,lab,
   canUpdate:()=>!arena?.active()&&engine.phase!=='running'&&engine.inspectAt===null&&
    (!lab.busy()||$('accountPanel').open),
   onProfile:()=>{engine.inspectionEnabled=lab.inspection}
@@ -566,5 +577,5 @@ devices=createDevices({$,select:selectCameraSource,scramble:()=>scrambleText,
 arena=createArena({$,cloud,newScramble,setScramble,
   setEvent:event=>{$('event').value=event;lab.changePuzzle()},
   reset:()=>{engine.reset();syncFocus()},
-  disconnectDevices:()=>devices.disconnect()
+  disconnectDevices:()=>devices.disconnect(),running:()=>engine.phase==='running',temporary
 });
