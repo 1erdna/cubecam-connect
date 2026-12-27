@@ -1,0 +1,102 @@
+/* Keep session controls at the edges, away from the clock. */
+.lab,.lab *,.sessionBar,.historyFoot,#history{box-sizing:border-box}
+.lab [hidden],#laptop [hidden],#solveStage.solving #inspection{display:none!important}
+.sessionBar,.historyFoot,.lab header,.lab .actions,.chartTitle,#goalForm{
+ display:flex;align-items:center;gap:8px
+}
+.sessionBar{margin-top:13px}
+#laptop .sessionBar :is(select,button),#laptop #undoEdit,#laptop #analytics{
+ min-width:0;min-height:30px;padding:5px 9px;border:1px solid var(--line);
+ background:#10213a80;font:600 12px system-ui;color:var(--ice);border-radius:8px
+}
+.sessionBar select{flex:1;width:0}
+#laptop #analytics{border-color:transparent;background:none;padding:3px 0;gap:5px}
+#laptop #analytics:hover,#laptop .sessionBar :is(select,button):hover{color:white;border-color:#54bcff}
+#laptop #history{margin:8px 0}
+#laptop #history li:has(button){padding:0}
+#laptop #history button{
+ justify-content:space-between;background:none;color:var(--muted);border:none;border-radius:6px;
+ font:500 12px system-ui;width:100%;padding:10px;transform:none
+}
+#laptop #history button:hover{background:#42adff16}
+.historyFoot{justify-content:center;flex-wrap:wrap}
+#laptop #clearHistory{padding:5px}
+#laptop #inspection{display:inline-flex;gap:7px;color:var(--muted);background:transparent;border-color:transparent;padding-inline:7px}
+#inspection:before{content:'';height:7px;width:7px;background:#5d7392;border-radius:50%}
+#laptop #inspection[aria-pressed=true]{color:var(--ice);background:#0b2747;border-color:#21567e}
+#inspection[aria-pressed=true]:before{background:#5ce2ff;box-shadow:0 0 9px #0af}
+#solveStage:not(.solving) .timerActions{flex-wrap:wrap;justify-content:center;gap:6px}
+#laptop [inert]{opacity:.48}
+#notice,#saveWarning{
+ position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:29;
+ max-width:90vw;width:max-content;padding:10px 19px;border-radius:24px;
+ font:600 13px system-ui;color:#8ceaff;border:1px solid #249de4;
+ background:#061a34;box-shadow:0 0 34px #009aff44;pointer-events:none
+}
+#saveWarning{bottom:80px;color:#ffe6c5;border-color:#ffad61}
+.inSolve :is(#notice,#saveWarning){display:none}
+@media(prefers-reduced-motion:no-preference){
+ body:not(:has(#pauseMotion:checked)) #notice{animation:pbGlow .65s ease-out}
+ @keyframes pbGlow{from{opacity:.3;box-shadow:0 0 60px #008cff;bottom:10px}}
+}
+.lab{
+ color-scheme:dark;margin:auto;width:min(420px,94vw);max-width:94vw;max-height:90dvh;
+ overflow:auto;overscroll-behavior:contain;padding:clamp(16px,3vw,28px);
+ border:1px solid #345172;border-radius:20px;color:#f0f7ff;
+ background:radial-gradient(ellipse at 92% 0,#0b294d,transparent 48%),#060e1d;
+ box-shadow:0 30px 100px #000b;font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+ scrollbar-width:thin;scrollbar-color:#255277 transparent
+}
+.lab::backdrop{background:#01050dca;backdrop-filter:blur(7px)}
+body:has(.lab[open]){overflow:hidden}
+.lab header,.chartTitle{justify-content:space-between}
+.lab header{margin-bottom:16px}
+.lab h2,.lab h3{margin:0;color:#eff8ff;letter-spacing:-.025em;font:650 24px/1.2 system-ui}
+.lab h3{font-size:15px;margin:18px 0 10px}
+.lab h3 small{margin-left:6px}
+.lab p,.lab small,.lab label,.lab summary{color:#aec5e1;font-size:12px;font-weight:450}
+.lab p{margin:9px 0 16px}
+.lab summary{cursor:pointer;padding:12px 0}
+.lab .actions{flex-wrap:wrap;margin:10px 0}
+.lab :is(button,input,select){
+ color:#d5edff;background:#0d1c32;padding:8px 12px;border:1px solid #29415c;
+ border-radius:9px;font:600 13px system-ui;min-height:36px;max-width:100%
+}
+.lab header button{border-radius:50%;width:36px;font-size:19px;padding:0;flex:none}
+.lab button:hover,.lab select:hover{background:#153359;border-color:#5bcdff;transform:none}
+.lab button.accent,.lab [aria-pressed=true]{background:#83daff;color:#06172a;border-color:#99ebff}
+.lab .remove{color:#ff9fad;background:transparent;border-color:transparent;padding-left:0}
+#sessionName{display:block;margin:5px 0 14px;width:100%}
+#result{font-size:40px;font-weight:600;line-height:1.1;color:var(--ice)}
+#solveMoves{font:15px/1.7 monospace;overflow-wrap:anywhere}
+#editDialog .actions button{flex:1}
+#dashboard{width:min(790px,94vw)}
+#puzzleName{color:var(--ice);letter-spacing:.09em;text-transform:uppercase;overflow-wrap:anywhere}
+#dashboard .actions select{flex:1}
+.trend{background:linear-gradient(#09182e,#071226);border:1px solid var(--line);border-radius:14px;margin:14px 0;padding:14px}
+.chartTitle{flex-wrap:wrap;font-size:13px}
+#point{color:var(--ice)}
+#plot{width:100%;margin:8px 0;cursor:crosshair;touch-action:pan-y}
+.lab #cursor{width:100%;height:8px;min-height:0;padding:0;margin:0;accent-color:#62d5ff;cursor:pointer}
+#plotHint{margin:4px 0;text-align:center}
+#summary,#records{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#records{grid-template-columns:repeat(5,1fr)}
+#summary div,#records div{background:#a2d4ff0a;border-radius:10px;padding:10px 12px;color:var(--muted);font-size:12px}
+#summary strong,#records strong{display:block;color:#f2f7ff;font-size:clamp(15px,2vw,20px);font-weight:600}
+#records strong{color:var(--ice)}
+#records small{font-size:10px}
+#goalForm{margin:18px 0 6px;flex-wrap:wrap}
+#goalForm label{color:#eff7ff;font-size:14px;margin-right:auto}
+#goal{width:100px}
+#goalBar{width:100%;height:7px;accent-color:#48d6ff}
+#goalText{color:var(--ice);margin:4px 0}
+@media(max-width:620px){
+ #summary,#records{grid-template-columns:repeat(2,1fr)}
+ #records div:first-child{grid-column:1/-1}
+ #goalForm label{width:100%}
+ .lab :is(select,button,input){font-size:12px;padding:7px}
+ #dashboard .actions select{min-width:125px}
+ #plot text{font-size:17px}
+ .trend{padding:10px}
+ #laptop .timerActions button{font-size:12px;padding-inline:9px;min-width:0}
+}

@@ -1,12 +1,13 @@
+import { createLab } from './lab.mjs?v=lab21';
 import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
-import { TimerEngine } from './timer-engine.mjs?v=pads-1';
+import { TimerEngine } from './timer-engine.mjs?v=lab21';
 import { HandRestDetector } from './hand-rest-detector.mjs?v=pads-1';
 
 const $ = (id) => document.getElementById(id);
 
 const codeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const storageKey = 'cubecam-connect-solves-v1';
+
 function setStatus(label, good=false) { $('linkStatus').textContent='● '+label; $('linkStatus').classList.toggle('good',good); }
 let cameraSource=null;
 function generateCode() {
@@ -14,27 +15,7 @@ function generateCode() {
   return Array.from(b,v => codeChars[v % codeChars.length]).join('');
 }
 // Laptop timer/state/statistics.
-let records=[];
-try {const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))records=saved.filter(x=>Number.isFinite(x.ms)&&typeof x.event==='string');}catch{}
-let scrambleText = '', scrambleModule = null, scrambleGeneration=0;
-const average = arr => arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:null;
-const currentRecords = () => records.filter(r=>r.event===$('event').value);
-const averageOf = n => {const arr=currentRecords().slice(0,n).map(r=>r.ms).sort((a,b)=>a-b);return arr.length===n?average(arr.slice(1,-1)):null;};
-function renderStats() {
-  const list=currentRecords(),times=list.map(r=>r.ms);
-  $('solveCount').textContent=String(list.length);
-  $('pb').textContent=display(times.length?Math.min(...times):null);
-  $('ao5').textContent=display(averageOf(5));
-  $('ao12').textContent=display(averageOf(12));
-  $('mean').textContent=display(average(times));
-  const ul=$('history');ul.replaceChildren();
-  if(!list.length){const li=document.createElement('li');li.textContent='No solves yet';ul.append(li);}
-  for(const [i,r] of list.slice(0,30).entries()) {
-    const li=document.createElement('li'); li.title=r.scramble||'';
-    li.textContent='#'+(list.length-i);
-    const span=document.createElement('span');span.textContent=display(r.ms);li.append(span);ul.append(li);
-  }
-}
+let scrambleText='',scrambleModule=null,scrambleGeneration=0;
 function randomIndex(n) {const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n;}
 function randomMoves(event) {
   const pick=items=>items[randomIndex(items.length)];
@@ -80,14 +61,19 @@ async function newScramble() {
   }
   $('scramble').textContent=scrambleText;
 }
-function recordSolve(ms) {
-  records.unshift({ms,scramble:scrambleText,event:$('event').value,at:new Date().toISOString()});
-  try{localStorage.setItem(storageKey,JSON.stringify(records));}catch{}
-  renderStats();void newScramble();
-}
-const engine=new TimerEngine(recordSolve);
+const engine=new TimerEngine(ms=>{
+  lab.add({ms,penalty:engine.penalty,scramble:scrambleText,event:$('event').value,at:new Date().toISOString()});
+  void newScramble();
+});
+const lab=createLab(document,()=>engine.reset());
+engine.inspectionEnabled=lab.inspection;
+$('inspection').addEventListener('click',()=>{
+  engine.reset();
+  engine.inspectionEnabled=lab.toggleInspection();
+  $('inspection').blur();
+});
 $('nextScramble').addEventListener('click',()=>{void newScramble();});
-$('event').addEventListener('change',()=>{engine.reset();renderStats();void newScramble();});
+$('event').addEventListener('change',()=>{engine.reset();lab.changePuzzle();void newScramble();});
 // Focus is a page state. Never change the laptop's browser display mode.
 const stage=$('solveStage');
 let focused=false;
@@ -106,23 +92,37 @@ function manual(){
 }
 $('manualStopStart').addEventListener('click',manual);
 $('resetTimer').addEventListener('click',()=>engine.reset());
-$('clearHistory').addEventListener('click',()=>{
-  if(!confirm('Delete all times saved on this laptop?'))return;
-  records=[];try{localStorage.setItem(storageKey,'[]');}catch{}renderStats();
-});
 // Mouse selections should not steal the next Space press from the timer.
 document.addEventListener('click',e=>{
   if(e.detail>0)e.target.closest('button,summary')?.blur();
 });
 $('event').addEventListener('change',()=>$('event').blur());
 document.addEventListener('keydown',e=>{
-  if(e.code!=='Space'||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(lab.busy()||e.code!=='Space'||e.altKey||e.ctrlKey||e.metaKey)return;
   if(!focused&&['INPUT','TEXTAREA','SELECT','SUMMARY','BUTTON'].includes(document.activeElement?.tagName))return;
   e.preventDefault();
   if(!e.repeat)manual();
 });
+let lastCall=0;
+function inspectionDisplay(now){
+  const elapsed=Math.max(0,now-engine.inspectAt);
+  const call=elapsed>=12000?12:elapsed>=8000?8:0;
+  if(call>lastCall && elapsed<15000 && window.speechSynthesis){
+    try{
+      const voice=new SpeechSynthesisUtterance(call+' seconds');
+      voice.lang='en-US';
+      window.speechSynthesis.speak(voice);
+    }catch{}
+  }
+  lastCall=call;
+  return elapsed>=17000?'DNF':elapsed>=15000?'+2':String(Math.ceil((15000-elapsed)/1000));
+}
 function laptopLoop(now) {
   if(cameraSource==='phone') checkLink(now);
+  if(lab.busy()){
+    if(engine.phase==='arming'||engine.phase==='ready')engine.reset();
+    requestAnimationFrame(laptopLoop);return;
+  }
   engine.update(now);
   $('leftStatus').classList.toggle('on',engine.left);
   $('rightStatus').classList.toggle('on',engine.right);
@@ -143,14 +143,29 @@ function laptopLoop(now) {
   $('help').textContent=phase==='running'&&engine.stopConfirmAt!==null
     ?'Hold both hands still.'
     :phrases[phase][1];
-  const time=display(engine.elapsed(now));
+  const inspecting=engine.inspectAt!==null;
+  if(!inspecting)lastCall=0;
+  if(engine.inspectionEnabled && phase!=='running'){
+    if(inspecting){
+      $('phase').textContent=phase==='ready'?'Ready · lift to solve':phase==='arming'?'Hold steady':'Inspection';
+      $('help').textContent=cameraSource==='key'?'Press Space to start the solve':'Hold both hands, then lift to start · or press Space';
+    }else if(phase==='idle'||phase==='ready'){
+      $('help').textContent=cameraSource==='key'?'Press Space to inspect':phase==='ready'?'Lift to inspect':'Hold and lift both hands to inspect';
+    }
+  }
+  const time=inspecting?inspectionDisplay(now):display(engine.elapsed(now));
+  const buttonLabel=phase==='running'?'Stop':engine.inspectionEnabled&&!inspecting?'Inspect':'Start';
+  if($('manualStopStart').textContent!==buttonLabel)$('manualStopStart').textContent=buttonLabel;
+  for(const id of ['sessions','session','analytics','clearHistory','undoEdit','history']){
+    if($(id).inert!==inspecting)$(id).inert=inspecting;
+  }
   $('clock').textContent=time;
   $('clock').className='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
   $("hostButton").disabled=phase==='running';
-  $('nextScramble').disabled=phase==='running';$('event').disabled=phase==='running';
+  $('nextScramble').disabled=$('event').disabled=inspecting||phase==='running';
   requestAnimationFrame(laptopLoop);
 }
-renderStats();requestAnimationFrame(laptopLoop);
+lab.render();requestAnimationFrame(laptopLoop);
 
 const video=$('cameraVideo'), overlay=$('cameraOverlay'),ctx=overlay.getContext('2d');
 let stream=null, handDetector=null,cameraOn=false,front=false,cameraJob=0,frameAt=0,videoTime=-1;
@@ -401,7 +416,9 @@ function checkLink(now){
   if(connection && now-lastSignal>3000)detach();
 }
 function syncPhase(force=false){
-  const phase=engine.manual?'manual':engine.phase;
+  let phase=engine.manual?'manual':engine.phase;
+  if(engine.inspectionEnabled && phase==='ready')phase=engine.inspectAt===null?'inspectReady':'solveReady';
+  if(engine.inspectAt!==null && phase==='idle')phase='inspect';
   if(connection?.open && (force||phase!==lastPhase)){
     connection.send({phase});
     lastPhase=phase;
@@ -427,7 +444,7 @@ function accept(c){
     lastSignal=now;
     if(m.type==='cancel')engine.cancelTouch();
     else if(m.type==='pads'&&typeof m.left==='boolean'&&typeof m.right==='boolean'){
-      if(!engine.manual){
+      if(!engine.manual&&!lab.busy()){
         engine.touch(m.left,m.right,m.stamp,now);
         syncFocus();
       }

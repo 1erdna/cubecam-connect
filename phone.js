@@ -2,6 +2,7 @@ const $=id=>document.getElementById(id);
 const mat=$('mat'), landscape=matchMedia('(orientation: landscape)');
 const touches=new Map();
 const hints={
+  inspect:'Inspect · Place both hands to arm',inspectReady:'Lift to inspect',solveReady:'Lift to start solve',
   idle:'Place both hands',arming:'Hold steady',ready:'Ready · Lift both hands',
   running:'Touch both pads to stop',stopped:'Saved · Lift both hands',manual:'Manual timing on laptop'
 };

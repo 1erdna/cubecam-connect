@@ -10,10 +10,11 @@
   <link rel="stylesheet" href="brand-v4.css?v=brand-20261014-v1">
   <link rel="stylesheet" href="minimal-v5.css?v=landscape-1">
   <link rel="stylesheet" href="practice.css?v=puzzles-1">
+  <link rel="stylesheet" href="lab.css?v=lab21">
   <script>if(new URLSearchParams(location.search).get("mode")==="phone") location.replace("phone.html"+location.search)</script>
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-  <script type="module" src="app.js?v=puzzles-1"></script>
+  <script type="module" src="app.js?v=lab21"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=locked-20261014-v1">
   <script type="module" src="recorder.js?v=studio-2"></script>
   <script type="module" src="cube-preview.js?v=puzzles-1"></script>
@@ -56,8 +57,12 @@
   <div class="practiceGrid">
     <aside class="glass times">
       <div class="sectionTitle"><h2>Times</h2><span><strong id="solveCount">0</strong> solves</span></div>
+      <div class="sessionBar">
+        <select id="session" aria-label="Practice session"></select>
+        <button id="sessions" aria-label="Manage sessions" title="Manage sessions">•••</button>
+      </div>
       <ol id="history" class="history"><li>No solves yet</li></ol>
-      <button id="clearHistory">Clear session</button>
+      <div class="historyFoot"><button id="undoEdit" hidden>↶ Undo</button><button id="clearHistory">Clear session</button></div>
     </aside>
     <div class="middle">
       <section id="solveStage" aria-label="Solve timer">
@@ -65,7 +70,7 @@
         <div id="clock" class="clock">0.00</div>
         <div id="help">Press Space to start.</div>
         <div class="padIndicators"><span id="leftStatus"></span><span id="rightStatus"></span></div>
-        <div class="timerActions"><button id="manualStopStart">Start</button><button id="resetTimer">Reset</button></div>
+        <div class="timerActions"><button id="manualStopStart">Start</button><button id="resetTimer">Reset</button><button id="inspection" aria-pressed="false" title="15-second inspection with spoken alerts at 8 and 12 seconds">15s inspection</button></div>
       </section>
       <section class="workspaceTools" aria-label="Additional session tools">
 
@@ -118,7 +123,7 @@
     </div>
     <aside class="rightSide">
       <div class="glass numbers">
-        <h2>Session stats</h2>
+        <div class="sectionTitle"><h2>Session stats</h2><button id="analytics"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 15l6-7 4 4 6-9M12 3h6v6"/></svg> Progress</button></div>
         <div class="metrics">
           <div>Best<strong id="pb">—</strong></div><div>Mean<strong id="mean">—</strong></div>
           <div>Ao5<strong id="ao5">—</strong></div><div>Ao12<strong id="ao12">—</strong></div>
@@ -204,6 +209,46 @@
       </div>
     </aside>
   </div>
+  <div id="notice" role="status" hidden></div>
+  <div id="saveWarning" role="alert" hidden></div>
 </main>
+<dialog class="lab" id="sessionDialog" aria-labelledby="sessionHeading">
+  <header><h2 id="sessionHeading">Practice sessions</h2><button data-close aria-label="Close">×</button></header>
+  <p id="sessionInfo"></p>
+  <form id="sessionForm"><label for="sessionName">Session name</label>
+    <input id="sessionName" maxlength="38" required placeholder="Evening practice">
+    <div class="actions"><button class="accent" value="new">New session</button><button value="rename">Rename current</button></div>
+  </form>
+  <button class="remove" id="deleteSession">Delete current session</button>
+</dialog>
+<dialog class="lab" id="editDialog" aria-labelledby="editHeading">
+  <header><h2 id="editHeading">Solve</h2><button data-close aria-label="Close">×</button></header>
+  <strong id="result"></strong><p id="rawTime"></p>
+  <div class="actions"><button id="clean">OK</button><button id="plus">+2</button><button id="dnf">DNF</button></div>
+  <p id="solveMoves"></p>
+  <button class="remove" id="deleteSolve">Delete solve</button>
+</dialog>
+<dialog class="lab" id="dashboard" aria-labelledby="dashHeading">
+  <header><div><small id="puzzleName"></small><h2 id="dashHeading">Progress</h2></div><button data-close aria-label="Close">×</button></header>
+  <div class="actions">
+    <select id="scope" aria-label="Sessions to analyze"><option value="current">Current session</option><option value="all">All sessions</option></select>
+    <select id="period" aria-label="Trend interval"><option value="solve">Last 50 attempts</option><option value="day">Daily</option><option value="week">Weekly</option><option value="month">Monthly</option></select>
+  </div>
+  <div class="trend">
+    <div class="chartTitle"><strong id="trendName"></strong><output id="point"></output></div>
+    <svg id="plot" viewBox="0 0 640 154" role="img" aria-label="Solve time trend"></svg>
+    <input type="range" min="0" id="cursor" aria-label="Explore plotted times">
+    <p id="plotHint"></p>
+  </div>
+  <div id="summary"></div>
+  <form id="goalForm"><label for="goal">Target in seconds</label><input type="number" required min="0.01" step="0.01" max="86400" id="goal" placeholder="20"><button class="accent">Set goal</button><button type="button" id="clearGoal">Clear</button></form>
+  <progress id="goalBar" max="100" value="0"></progress>
+  <p id="goalText"></p>
+  <h3>Personal records <small>All sessions</small></h3>
+  <div id="records"></div>
+  <details><summary>How stats work</summary><p>+2 adds two seconds. DNF counts as a missed target and ranks last. Averages drop the top and bottom 5%, rounded up. Any remaining DNF makes the average DNF. Mean, spread and grouped trends use finishes. A smaller standard deviation means more consistent times. Weeks start on Monday.</p></details>
+  <div class="actions"><button id="exportCSV">Export CSV</button><button id="exportJSON">Save backup</button><button id="restore">Import</button><input id="backupFile" type="file" accept=".json,.txt" hidden></div>
+  <small>Import a Lab backup or csTimer JSON. Your data stays in this browser.</small>
+</dialog>
 </body>
 </html>

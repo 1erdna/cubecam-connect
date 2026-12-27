@@ -1,3 +1,4 @@
+import {createLab} from './lab.mjs';
 import {display} from './solve-time.mjs';
 import vm from 'node:vm';
 import {readFileSync as read} from 'node:fs';
@@ -23,7 +24,7 @@ function run(filename,search,screen){
  const nodes={};
  for(const m of read(filename+'.html','utf8').matchAll(/ id="([^"]+)"/g))nodes[m[1]]={...el(),id:m[1]};
  if(filename==='phone')nodes.mat.hidden=true;
- const ctx={location:{search,pathname:'/',href:'https://1erdna.github.io/cubecam-connect/'+search},URL,pairingLink,renderPairingQr(canvas,url){canvas.link=url;renderPairingQr(canvas,url)},history:{replaceState(){}},display,TimerEngine,HandRestDetector,URLSearchParams,Peer,console,crypto,performance:{now:()=>time},navigator:{},requestAnimationFrame:f=>frame=f,setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){},addEventListener(){},matchMedia:()=>({matches:true,addEventListener(){}}),document:{getElementById:id=>nodes[id],createElement:el,addEventListener(){},querySelectorAll:()=>[nodes.left,nodes.right]}};
+ const ctx={createLab,location:{search,pathname:'/',href:'https://1erdna.github.io/cubecam-connect/'+search},URL,pairingLink,renderPairingQr(canvas,url){canvas.link=url;renderPairingQr(canvas,url)},history:{replaceState(){}},display,TimerEngine,HandRestDetector,URLSearchParams,Peer,console,crypto,performance:{now:()=>time},navigator:{},requestAnimationFrame:f=>frame=f,setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){},addEventListener(){},matchMedia:()=>({matches:true,addEventListener(){}}),document:{getElementById:id=>nodes[id],createElement:el,addEventListener(){},querySelectorAll:q=>q==='dialog [data-close]'?[]:[nodes.left,nodes.right]}};
  if(filename==='index'){
    ctx.document.fullscreenElement=null;
    ctx.document.documentElement={requestFullscreen:async()=>{

@@ -6,6 +6,12 @@ Follow the highlighted moves at 0.25× to 2× speed. **Rw** turns the two right 
 
 Press **Space** to start and stop. During a solve the dashboard fades away, leaving the clock centered in the current tab. Press **Space** or tap the clock to stop.
 
+## Practice
+
+- Enable **15s inspection** to inspect on the first start and solve on the second. Voice alerts sound at 8 and 12 seconds when supported. Starting at 15 seconds adds two seconds. Starting at 17 seconds counts as DNF.
+- Use **•••** beside the session name to organize practice. Select a time to edit its penalty or delete it. **Undo** restores the last edit or deletion before switching sessions.
+- Open **Progress** for goals, trends, records, CSV export and JSON backups. Import a Lab backup or supported csTimer sessions into new sessions. Backups exclude recordings.
+
 ## Phone pads
 
 1. On your laptop, select **Phone pads**.

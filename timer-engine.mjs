@@ -14,7 +14,28 @@ export class TimerEngine {
     this.leftSince=checked(leftSince,this.left);
     this.rightSince=checked(rightSince,this.right);
   }
+  // Inspection runs independently of arming so both hands can rest during it.
+  start(now,stamp=null,manual=false){
+    if(this.inspectionEnabled && this.inspectAt===null){
+      this.reset();
+      this.inspectAt=now;
+      this.inspectStamp=stamp;
+      return;
+    }
+    const elapsed=this.inspectAt===null?0:
+      stamp!==null && this.inspectStamp!==null?stamp-this.inspectStamp:now-this.inspectAt;
+    this.penalty=elapsed>=17000?'DNF':elapsed>=15000?'+2':'';
+    this.inspectAt=this.inspectStamp=null;
+    this.manual=manual;
+    this.startedAt=now;
+    this.touchStart=stamp;
+    this.phase='running';
+    this.lastMs=0;
+    this.holdAt=this.releaseAt=this.stopAt=this.stopConfirmAt=null;
+  }
   reset(){
+    this.inspectAt=this.inspectStamp=null;
+    this.penalty='';
     this.phase='idle';this.left=false;this.right=false;
     this.leftSince=null;this.rightSince=null;
     this.touchStart=null;this.holdAt=null;this.releaseAt=null;this.stopAt=null;this.stopConfirmAt=null;
@@ -28,8 +49,7 @@ export class TimerEngine {
       this.onSolve(ms);return;
     }
     if(['stopped','idle','arming','ready'].includes(this.phase)){
-      this.manual=true;this.phase='running';this.startedAt=now;this.lastMs=0;
-      this.holdAt=this.releaseAt=this.stopAt=this.stopConfirmAt=null;
+      this.start(now,null,true);
     }
   }
   cancelTouch(){
@@ -42,9 +62,7 @@ export class TimerEngine {
     if(this.manual)return;
     this.feed(left,right);
     if(this.phase==='ready'&&!left&&!right){
-      this.startedAt=now;
-      this.touchStart=stamp;
-      this.phase='running';
+      this.start(now,stamp);
     }else if(this.phase==='running'&&this.touchStart!==null&&left&&right&&stamp>this.touchStart){
       this.lastMs=stamp-this.touchStart;
       this.phase='stopped';
@@ -63,7 +81,7 @@ export class TimerEngine {
       if(!this.left&&!this.right){
         if(this.releaseAt===null)this.releaseAt=now;
         if(now-this.releaseAt>=100){
-          this.startedAt=this.releaseAt;this.phase='running';this.stopAt=this.stopConfirmAt=null;
+          this.start(this.releaseAt);
         }
       }else this.releaseAt=null;
     }else if(this.phase==='running'){

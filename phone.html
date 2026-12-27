@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#070d14">
 <title>Phone pads · Cube Lab</title>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-<script defer src="phone.js?v=landscape-1"></script>
+<script defer src="phone.js?v=lab21"></script>
 <style>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -19,11 +19,11 @@ a{color:#83d2ff}
 button{border-radius:10px;font:inherit;font-weight:650;padding:14px;border:1px solid #284056;background:#0f1c28;color:inherit}
 button:disabled{opacity:.5}
 #mat{position:fixed;inset:0;display:flex;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;--accent:#54c6ff}
-#mat[data-phase=ready]{--accent:#50efad}
+#mat:is([data-phase=ready],[data-phase=inspectReady],[data-phase=solveReady]){--accent:#50efad}
 #mat[data-phase=stopped]{--accent:#c8eeff}
 .pad{width:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;color:var(--accent);background:radial-gradient(ellipse,#102c42,#07111d 80%);border:1px solid #294458;letter-spacing:.24em;font-weight:700}
 .pad.down{background:#074874;box-shadow:inset 0 0 0 4px var(--accent);color:white}
-#mat[data-phase=ready] .pad{background:#075342;box-shadow:inset 0 0 0 4px var(--accent)}
+#mat:is([data-phase=ready],[data-phase=inspectReady],[data-phase=solveReady]) .pad{background:#075342;box-shadow:inset 0 0 0 4px var(--accent)}
 .pad svg{width:min(35vh,24vw);fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 #left svg{transform:scaleX(-1)}
 #status,#rotate,#brand{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none}
