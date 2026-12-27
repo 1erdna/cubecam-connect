@@ -45,11 +45,15 @@ export class HandRestDetector {
         !hand.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)))continue;
       const center=palmCenter(hand,mirror);
       const fingers=straightFingerCount(hand);
+      // A palm in overlapping zones belongs only to the nearest pad.
+      let pad=-1,nearest=Infinity;
       for(let i=0;i<2;i++){
         const z=zones[i];
         if(!z||center.x<z.x0||center.x>z.x1||center.y<z.y0||center.y>z.y1)continue;
-        if(!candidate[i]||fingers>candidate[i].fingers)candidate[i]={center,fingers};
+        const d=distance(center,{x:(z.x0+z.x1)/2,y:(z.y0+z.y1)/2});
+        if(d<nearest){nearest=d;pad=i}
       }
+      if(pad>=0&&(!candidate[pad]||fingers>candidate[pad].fingers))candidate[pad]={center,fingers};
     }
     const active=candidate.map((c,i)=>{
       const state=this.states[i];

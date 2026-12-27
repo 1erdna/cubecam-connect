@@ -6,7 +6,7 @@ export function isSolved(alg){
 export function createDevices({$,select,start,finish,cancel,lost,running,canStart,scramble}){
  const dialog=$('devicesPanel'),status=text=>$('deviceState').textContent=text;
  let kind='',cleanup,serial=0,armed=false,tracking=false,alg='',moves=[],cableTimeout;
- let gan,other;
+ let gan,other,waitForStop=false;
  const smart=()=>kind==='ganCube'||kind==='smartCube';
  const label=text=>{$('deviceText').textContent=text;status(text)};
  function disarm(){
@@ -15,7 +15,7 @@ export function createDevices({$,select,start,finish,cancel,lost,running,canStar
   $('armCube').textContent='Arm cube';
  }
  function disconnect(unexpected=false){
-  serial++;clearTimeout(cableTimeout);
+  serial++;waitForStop=false;clearTimeout(cableTimeout);
   const release=cleanup;cleanup=null;
   if(tracking&&running())lost();
   kind='';tracking=armed=false;
@@ -51,7 +51,8 @@ export function createDevices({$,select,start,finish,cancel,lost,running,canStar
   if(isSolved(alg+' '+moves.join(' ')))complete();
  }
  function timer(type,ms=0){
-  if(type==='start'&&!tracking&&canStart())tracking=start(ms);
+  if(type==='stop'||type==='reset')waitForStop=false;
+  if(type==='start'&&!waitForStop&&!tracking&&canStart())tracking=start(ms);
   if(type==='stop'&&tracking&&ms>0)complete(ms);
   if(type==='reset'&&tracking){tracking=false;cancel()}
  }
@@ -139,5 +140,5 @@ export function createDevices({$,select,start,finish,cancel,lost,running,canStar
  for(const id of ['wireTimer','ganTimer','ganCube','smartCube','listInputs'])$(id).onclick=()=>connect(id);
  $('disconnect').onclick=()=>disconnect();
  dialog.addEventListener('close',()=>{if(!kind)serial++});
- return {disconnect,disarm,connected:()=>!!kind,tracking:()=>tracking,stopped(){tracking=false;armed=false;$('armCube').textContent='Arm cube'}};
+ return {disconnect,disarm,connected:()=>!!kind,tracking:()=>tracking,stopped(){if(tracking&&!smart())waitForStop=true;tracking=false;armed=false;$('armCube').textContent='Arm cube'}};
 }
