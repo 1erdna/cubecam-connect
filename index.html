@@ -11,15 +11,17 @@
   <link rel="stylesheet" href="minimal-v5.css?v=landscape-1">
   <link rel="stylesheet" href="practice.css?v=puzzles-1">
   <link rel="stylesheet" href="lab.css?v=lab21">
+  <link rel="stylesheet" href="studio.css?v=lab23">
+  <script type="module" src="trainer.mjs?v=lab23"></script>
   <script>if(new URLSearchParams(location.search).get("mode")==="phone") location.replace("phone.html"+location.search)</script>
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-  <script type="module" src="app.js?v=lab21"></script>
+  <script type="module" src="app.js?v=lab23"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=locked-20261014-v1">
   <script type="module" src="recorder.js?v=studio-2"></script>
-  <script type="module" src="cube-preview.js?v=puzzles-1"></script>
+  <script type="module" src="cube-preview.js?v=lab23"></script>
   <script defer src="cube-orbit.js?v=turns-1"></script>
-  <script type="module" src="replay-gallery.js?v=puzzles-1"></script>
+  <script type="module" src="replay-gallery.js?v=lab23"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
@@ -74,6 +76,7 @@
       </section>
       <section class="workspaceTools" aria-label="Additional session tools">
 
+            <button id="trainOpen" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2 22 7v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5V19"/></svg> CFOP trainer</button>
             <details class="utilityDisclosure" id="recorderDisclosure">
               <summary id="recordingHeading">Record <span class="recorderBadge" id="recordingBadge" data-state="idle" aria-live="polite">OFF</span></summary>
               <section class="panel recorderPanel" id="recordingPanel" aria-labelledby="recordingHeading">
@@ -109,6 +112,7 @@
                 <p class="tiny" id="replayStorageNote">Saved locally</p>
 
               <p class="featureCaption" id="replayStatus" role="status">Opening your local recordings…</p>
+              <button id="loadClip">Analyze local video</button><input type="file" accept="video/*" id="clipFile" hidden>
               <ol id="replayList" class="replayList" aria-label="Saved solve recordings"></ol>
               <div class="replayPlayerPanel hidden" id="replayPlayerPanel">
                 <strong id="replayPlayerTitle">Replay</strong>
@@ -137,6 +141,13 @@
             <canvas id="pairQrCanvas" role="img" aria-label="QR code to open and connect phone pads"></canvas>
           </div>
           <p class="tiny" id="hostHint" role="status">Preparing your QR…</p>
+          <details id="padPro">
+            <summary>Hand Pad Pro <output id="latency">—</output></summary>
+            <label>Hold to arm <select id="padHold"><option value="200">0.20 s</option><option value="350" selected>0.35 s</option><option value="550">0.55 s</option><option value="750">0.75 s</option></select></label>
+            <label>Stop sensitivity <select id="padGuard"><option value="0">Instant</option><option value="60">Balanced</option><option value="120">Firm</option></select></label>
+            <label>Haptics <input type="checkbox" id="padBuzz" checked></label>
+            <small>Balanced and Firm filter touches shorter than 60 and 120 ms. Timing uses first contact on both pads. Vibration depends on device support.</small>
+          </details>
           <button id="hostButton" class="hidden">Retry pairing</button>
         </div>
         <div class="panel hidden" id="padGuide">
@@ -249,6 +260,53 @@
   <details><summary>How stats work</summary><p>+2 adds two seconds. DNF counts as a missed target and ranks last. Averages drop the top and bottom 5%, rounded up. Any remaining DNF makes the average DNF. Mean, spread and grouped trends use finishes. A smaller standard deviation means more consistent times. Weeks start on Monday.</p></details>
   <div class="actions"><button id="exportCSV">Export CSV</button><button id="exportJSON">Save backup</button><button id="restore">Import</button><input id="backupFile" type="file" accept=".json,.txt" hidden></div>
   <small>Import a Lab backup or csTimer JSON. Your data stays in this browser.</small>
+</dialog>
+<dialog class="lab" id="trainer" aria-labelledby="trainerTitle">
+ <header><div><small>3×3 &nbsp; / &nbsp; TRAINING</small><h2 id="trainerTitle">CFOP trainer</h2></div><button data-close aria-label="Close">×</button></header>
+ <div id="stages" class="actions"><button data-stage="cross">Cross</button><button data-stage="f2l">F2L</button><button data-stage="oll">OLL</button><button data-stage="pll">PLL</button></div>
+ <div class="lesson">
+  <div id="orbit" tabindex="0" aria-label="Rotate practice cube by dragging or using the arrow keys">
+   <div id="demo" class="scramble3D"></div>
+   <button id="homeView" aria-label="Reset viewing angle">↺</button>
+  </div>
+  <div class="lessonBody">
+   <div class="actions"><select id="caseList" aria-label="Case"></select><button id="shuffleCase">Next case</button></div>
+   <p id="objective"></p>
+   <div id="study">
+    <div id="algorithm"></div>
+    <div class="actions">
+     <button id="previousStep" aria-label="Previous move">‹</button><button class="accent" id="playDemo">Play</button><button id="nextStep" aria-label="Next move">›</button>
+     <select id="demoRate" aria-label="Algorithm speed"><option value=".25">0.25×</option><option value=".5" selected>0.5×</option><option value="1">1×</option><option value="1.5">1.5×</option></select>
+    </div>
+    <small id="stepCount"></small>
+    <details id="setupDetails"><summary>Set up from solved</summary><div id="setupAlg"></div></details>
+   </div>
+   <div id="answers" class="actions" hidden></div>
+   <p id="feedback" role="status"></p>
+  </div>
+ </div>
+ <div class="actions" id="drillActions">
+  <button id="recognize">Recognition test</button><button id="repeatWeak">Review misses</button><button id="timeDrill">Time execution</button>
+ </div>
+ <small id="practiceStats"></small>
+</dialog>
+<dialog class="lab" id="analysis" aria-labelledby="analysisTitle">
+ <header><div><small>REPLAYS &nbsp; / &nbsp; CFOP</small><h2 id="analysisTitle">Solve analysis</h2></div><button data-close aria-label="Close">×</button></header>
+ <div id="players">
+  <div><video id="primaryClip" controls playsinline preload="metadata"></video><small id="clipName"></small></div>
+  <div id="comparePanel" hidden><video id="secondClip" playsinline muted controls></video><small id="compareName"></small></div>
+ </div>
+ <div class="actions">
+  <button id="goBack" aria-label="Previous frame">❮</button><button id="playBoth">Play</button><button id="goForward" aria-label="Next frame">❯</button>
+  <select id="reviewRate" aria-label="Playback rate"><option>0.25</option><option>0.5</option><option>0.75</option><option selected>1</option><option>1.5</option></select>×
+  <select id="frameRate" aria-label="Frame step"><option value="24">24 fps</option><option value="25" selected>25 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select>
+  <output id="position"></output>
+ </div>
+ <div class="actions"><select id="compare" aria-label="Compare replay"></select><button id="localCompare">Compare file</button><input type="file" accept="video/*" id="compareFile" hidden></div>
+ <p>Pause at the start and at the end of each stage. Select a label below to mark that point in the first video.</p>
+ <div id="splits"></div><div id="stageBar"></div>
+ <div class="actions"><button id="undoMark">Undo mark</button><button id="clearMarks">Clear marks</button><button id="overlayExport">Export with timer</button></div>
+ <small id="reviewNote" role="status"></small>
 </dialog>
 </body>
 </html>

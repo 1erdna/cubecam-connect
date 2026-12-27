@@ -20,7 +20,7 @@ class Peer extends EventEmitter{
  destroy(){this.c?.close()}
 }
 function run(filename,search,screen){
- const el=()=>({value:'333',dataset:{},classList:{toggle(name,on){this[name]=on},remove(){},add(){}},addEventListener(k,f){this[k]=f},getContext(){return {clearRect(){},fillRect(){}}},append(){},replaceChildren(){},pause(){},setAttribute(){},blur(){},setPointerCapture(){}});
+ const el=()=>({value:'333',dataset:{},classList:{toggle(name,on){this[name]=on},remove(k){this[k]=false},add(k){this[k]=true}},addEventListener(k,f){this[k]=f},getContext(){return {clearRect(){},fillRect(){}}},append(){},replaceChildren(){},pause(){},setAttribute(){},blur(){},setPointerCapture(){}});
  const nodes={};
  for(const m of read(filename+'.html','utf8').matchAll(/ id="([^"]+)"/g))nodes[m[1]]={...el(),id:m[1]};
  if(filename==='phone')nodes.mat.hidden=true;
@@ -138,3 +138,21 @@ console.log('Automatic QR-link pairing, multi-pointer, stop, exit, manual passed
 
 assert.equal(d.sessionFull,undefined);
 console.log('Laptop stays in the page across phone and manual solves.');
+
+// A lost channel cannot simulate a lift or a stop. Finish on the laptop.
+d.sourcePhone.click();await flush();
+const pro=run('phone',new URL(d.pairQrCanvas.link).search,screen);await flush();
+d.padHold.value='750';d.padHold.onchange();await flush();
+const press=async(side,id,action)=>{
+ time+=10;pro[side]['onpointer'+action]({button:0,pointerId:id,preventDefault(){}});await flush();frame(time);await flush();
+};
+await press('left',1,'down');await press('right',2,'down');
+frame(time+=400);await flush();assert.equal(pro.mat.dataset.phase,'arming');
+frame(time+=400);await flush();assert.equal(pro.mat.dataset.phase,'ready');
+await press('left',1,'up');await press('right',2,'up');
+assert.equal(d.solveStage.classList.solving,true);
+pro.exit.onclick();await flush();frame(time+=400);
+assert.equal(d.laptop.classList.linkLost,true);
+assert.equal(d.solveStage.classList.solving,true);
+d.manualStopStart.click();assert.equal(d.solveCount.textContent,'5');
+console.log('Pro hold and connection loss fallback passed.');

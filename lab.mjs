@@ -244,7 +244,7 @@ export function createLab(doc,reset){
  const dialogs=['editDialog','sessionDialog','dashboard'].map($);
  for(const d of dialogs)d.addEventListener('close',()=>doc.activeElement?.blur?.());
  for(const button of doc.querySelectorAll('dialog [data-close]'))button.onclick=()=>button.closest('dialog').close();
- return {add,render,busy:()=>dialogs.some(d=>d.open),changePuzzle(){undo=null;render()},
+ return {add,render,busy:()=>dialogs.some(d=>d.open)||$('trainer')?.open||$('analysis')?.open,changePuzzle(){undo=null;render()},
   get inspection(){return data.inspect},
   toggleInspection(){data.inspect=!data.inspect;update();return data.inspect}};
 }

@@ -1,7 +1,9 @@
+import {analysis} from './analysis.mjs?v=lab23';
 // Browser-local Replay Vault. Clips are never uploaded and are not placed in localStorage.
 // The browser can clear site storage, so Download is the safe way to keep a clip.
 const list=document.getElementById('replayList');
 if(list){
+ const $=id=>document.getElementById(id);
  const status=document.getElementById('replayStatus');
  const player=document.getElementById('replayPlayer');
  const panel=document.getElementById('replayPlayerPanel');
@@ -58,6 +60,20 @@ if(list){
   player.removeAttribute('src');player.load();
   if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=null;}
  }
+ const library=new Map();
+ const analyze=analysis({get,clips:()=>Array.from(library.values()),saveMarks(id,marks){
+  return new Promise((resolve,reject)=>{
+   const s=store('readwrite'),req=s.get(id);
+   s.transaction.oncomplete=resolve;
+   s.transaction.onabort=reject;
+   req.onsuccess=()=>{if(req.result)s.put({...req.result,marks})};
+  });
+ }});
+ $('loadClip').onclick=()=>$('clipFile').click();
+ $('clipFile').onchange=e=>{
+  const file=e.target.files[0];if(!file)return;
+  player.pause();analyze({name:file.name,blob:file});e.target.value='';
+ };
  async function watch(id){
   try{
    const item=await get(id);
@@ -95,6 +111,7 @@ if(list){
   return button;
  }
  function card(item){
+  library.set(item.id,{id:item.id,name:item.name});
   const li=document.createElement('li');li.className='replayCard';
   const info=document.createElement('div');info.className='replayInfo';
   const title=document.createElement('strong');title.textContent=item.name;
@@ -103,6 +120,9 @@ if(list){
   info.append(title,meta);
   const buttons=document.createElement('div');buttons.className='replayActions';
   buttons.append(
+   action('Analyze','Analyze '+item.name,async()=>{
+    try{player.pause();analyze(await get(item.id))}catch{say('Unable to open replay.')}
+   }),
    action('▶ Watch','Watch '+item.name,()=>watch(item.id)),
    action('↓ Save','Download '+item.name,()=>download(item.id)),
    action('× Delete','Delete '+item.name,()=>remove(item.id),'replayDelete')
@@ -111,7 +131,7 @@ if(list){
  }
  async function refresh(){
   if(!database)return;
-  list.replaceChildren();
+  library.clear();list.replaceChildren();
   let count=0;
   return new Promise(resolve=>{
    let request;

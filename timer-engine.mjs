@@ -76,7 +76,7 @@ export class TimerEngine {
       if(both){this.holdAt=now;this.phase='arming';}
     }else if(this.phase==='arming'){
       if(!both){this.holdAt=null;this.phase='idle';}
-      else if(now-this.holdAt>=(this.stopProfile==='touch'?350:600)){this.phase='ready';this.releaseAt=null;}
+      else if(now-this.holdAt>=(this.stopProfile==='touch'?(this.touchHold??350):600)){this.phase='ready';this.releaseAt=null;}
     }else if(this.phase==='ready'){
       if(!this.left&&!this.right){
         if(this.releaseAt===null)this.releaseAt=now;

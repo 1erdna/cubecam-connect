@@ -1,0 +1,91 @@
+/* Practice tools stay inside the existing workspace and modal surfaces. */
+#laptop .workspaceTools{grid-template-columns:1.35fr 1fr 1fr;gap:8px}
+#laptop .workspaceTools:has(details[open]){grid-template-columns:1fr 1fr}
+#laptop .workspaceTools details[open]{order:3}
+#laptop #trainOpen,#laptop #loadClip{
+ background:#0a1d39b3;border:1px solid #2774af83;border-radius:13px;
+ font:600 13px system-ui;min-height:46px;padding:10px;color:#8fddff
+}
+#laptop #trainOpen:hover,#laptop #loadClip:hover{background:#0c345b;border-color:#63d8ff}
+#laptop #loadClip{padding:6px 10px;min-height:32px}
+#laptop .workspaceTools summary{padding:13px 10px}
+#padPro{margin-top:12px;font:500 12px/1.6 system-ui;color:#acd0ee}
+#padPro summary{cursor:pointer;color:#7fe2ff}
+#padPro output{float:right;color:#a5c8e7}
+#padPro label{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px}
+#padPro select{font-size:12px;padding:5px;color:#def2ff;background:#07162a;border:1px solid #24436a}
+#padPro input{accent-color:#43bcff}
+#padPro small{display:block;margin-top:10px;color:var(--muted);letter-spacing:0}
+#laptop.linkLost.inSolve #solveStage::after{
+ content:'Phone disconnected · Press Space or tap to stop';position:absolute;
+ bottom:9%;font-size:14px;color:#ffc88c;pointer-events:none
+}
+#trainer{width:min(780px,94vw)}
+#trainer header small,#analysis header small{font:650 11px system-ui;letter-spacing:.16em;color:var(--ice)}
+#trainer header h2,#analysis header h2{margin-top:5px}
+#stages{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#stages button{min-width:0}
+#stages [aria-pressed=true]{background:#12355b;color:#96e7ff;border-color:#278fde}
+.lesson{
+ margin:16px 0;display:grid;grid-template-columns:minmax(235px, .9fr) 1.1fr;
+ border:1px solid #23395a;border-radius:16px;background:#040b17
+}
+.lessonBody{padding:16px;min-width:0}
+#orbit{
+ display:grid;place-items:center;position:relative;perspective:730px;touch-action:none;
+ background:radial-gradient(ellipse at 50% 55%,#0e3769aa,transparent 69%);
+ min-height:286px;cursor:grab;border-radius:16px;user-select:none
+}
+#orbit:active{cursor:grabbing}
+#orbit:focus-visible{outline:1px solid var(--ice)}
+#orbit #homeView{position:absolute;bottom:10px;left:10px;font-size:18px;padding:3px 10px;background:transparent}
+#demo{--cube-size:132px;transform-style:preserve-3d}
+#demo::before{content:'';position:absolute;inset:0;background:#06101c;transform:var(--cut,translateZ(0))}
+#demo .turnTile{border-radius:3px}
+#caseList{flex:1;min-width:0}
+#algorithm,#setupAlg{font:600 16px/1.7 ui-monospace,monospace;color:#bcd9ee;word-spacing:3px}
+#algorithm{display:flex;flex-wrap:wrap;gap:2px}
+#algorithm button{font:inherit;background:none;color:#deefff;padding:0 4px;min-height:26px;border:0;border-radius:4px}
+#algorithm .activeMove,#algorithm button:hover{color:#60e2ff;background:#087dff38;box-shadow:0 1px #27caff;text-shadow:0 0 10px #009aff}
+#algorithm button:disabled{opacity:1}
+#trainer #feedback{color:#76daff;font-size:14px;margin:4px 0}
+#answers button{flex:1 0 40%}
+#drillActions{gap:7px}
+#drillActions button{flex:auto}
+#analysis{width:min(980px,95vw)}
+#players{display:flex;gap:8px;text-align:center}
+#players>div{min-width:0;flex:1}
+#players video{background:black;object-fit:contain;width:100%;height:min(41dvh,440px);border-radius:12px}
+#players small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#analysis #position{margin-left:auto;font:600 19px ui-monospace,monospace;color:var(--ice)}
+#analysis #compare{flex:1;min-width:130px}
+#splits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#splits button{flex-direction:column;padding:10px 2px;gap:3px;color:#b7d5f0}
+#splits strong{color:#83dfff;font-size:16px}
+#stageBar{display:flex;height:6px;border-radius:5px;overflow:hidden;margin:12px 0 18px;background:#16243b;gap:3px}
+#stageBar span{background:#2565f5}
+#stageBar span:nth-child(2){background:#18bfff}
+#stageBar span:nth-child(3){background:#67e5db}
+#stageBar span:nth-child(4){background:#8c92ff}
+#reviewNote a{color:var(--ice)}
+#analysis #overlayExport{margin-left:auto;color:#92e7ff}
+#trainer [inert],#analysis [inert]{opacity:.5}
+@media(max-width:1050px){
+ #laptop .workspaceTools{grid-template-columns:1fr 1fr}
+ #trainOpen{grid-column:1/-1}
+ #laptop .workspaceTools:has(details[open]) summary{padding-inline:12px}
+}
+@media(max-width:650px){
+ .lesson{display:block}
+ .lessonBody{padding:8px 12px 12px}
+ #demo{--cube-size:103px}
+ #orbit{min-height:189px}
+ #trainer header,#analysis header{margin-bottom:10px}
+ #trainer .actions{margin:6px 0}
+ #trainer .lesson{margin:10px 0}
+ #splits strong,#splits small{font-size:clamp(9px,2.7vw,13px)}
+ #splits{gap:3px}
+ #players video{height:29dvh}
+ #analysis #overlayExport{margin-left:0}
+ #analysis #position{font-size:15px}
+}

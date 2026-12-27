@@ -12,11 +12,18 @@ Press **Space** to start and stop. During a solve the dashboard fades away, leav
 - Use **•••** beside the session name to organize practice. Select a time to edit its penalty or delete it. **Undo** restores the last edit or deletion before switching sessions.
 - Open **Progress** for goals, trends, records, CSV export and JSON backups. Import a Lab backup or supported csTimer sessions into new sessions. Backups exclude recordings.
 
+## Training and review
+
+- Open **CFOP trainer** for an optimal white cross or one of 41 F2L, 57 OLL and 21 PLL cases. Drag the cube, step through a solution, or time a drill. Recognition tests favor missed cases. Training results stay separate from solves.
+- In **Replays**, analyze a saved clip or open a local video. Mark Start and each CFOP finish. Marks persist on saved replays only. Compare videos side by side, select the source FPS for approximate frame steps, or export a silent video with a timer. Keep the tab visible throughout export.
+
 ## Phone pads
 
 1. On your laptop, select **Phone pads**.
 2. Scan the QR code with your phone’s camera, open the link and turn your phone sideways. The pads connect automatically. If browser controls remain visible, tap **Full screen** where available.
 3. Hold both sides until green. Lift both hands to start. Touch both sides again to stop and bring back the dashboard.
+
+**Hand Pad Pro** adjusts arming time, stop filtering and vibration on supported phones. The delay indicator shows round-trip time. The phone retries dropped connections. If a solve loses connection, stop it on the laptop with Space.
 
 The laptop saves your time and switches to minutes and seconds at **1:00.00**. Pairing requires internet access and uses touch events only. Spacebar timing and laptop webcam detection are also available.
 

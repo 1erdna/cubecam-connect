@@ -1,7 +1,7 @@
-import { createLab } from './lab.mjs?v=lab21';
+import { createLab } from './lab.mjs?v=lab23';
 import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
-import { TimerEngine } from './timer-engine.mjs?v=lab21';
+import { TimerEngine } from './timer-engine.mjs?v=lab23';
 import { HandRestDetector } from './hand-rest-detector.mjs?v=pads-1';
 
 const $ = (id) => document.getElementById(id);
@@ -81,6 +81,7 @@ function syncFocus(){
   const active=engine.phase==='running';
   if(active===focused)return;
   focused=active;
+  if(!active)$('laptop').classList.remove('linkLost');
   stage.classList.toggle('solving',active);
   $('laptop').classList.toggle('inSolve',active);
   $('manualStopStart').textContent=active?'Stop':'Start';
@@ -121,6 +122,7 @@ function laptopLoop(now) {
   if(cameraSource==='phone') checkLink(now);
   if(lab.busy()){
     if(engine.phase==='arming'||engine.phase==='ready')engine.reset();
+    if(cameraSource==='phone')syncPhase();
     requestAnimationFrame(laptopLoop);return;
   }
   engine.update(now);
@@ -156,7 +158,7 @@ function laptopLoop(now) {
   const time=inspecting?inspectionDisplay(now):display(engine.elapsed(now));
   const buttonLabel=phase==='running'?'Stop':engine.inspectionEnabled&&!inspecting?'Inspect':'Start';
   if($('manualStopStart').textContent!==buttonLabel)$('manualStopStart').textContent=buttonLabel;
-  for(const id of ['sessions','session','analytics','clearHistory','undoEdit','history']){
+  for(const id of ['sessions','session','analytics','clearHistory','undoEdit','history','trainOpen','padPro','replayDisclosure']){
     if($(id).inert!==inspecting)$(id).inert=inspecting;
   }
   $('clock').textContent=time;
@@ -386,6 +388,24 @@ window.addEventListener('cubeLab:zoneChanged',event=>{
 
 // One ordered data channel per practice session. Never treat lost input as a lift.
 let host,connection,lastSignal,lastPhase,qrReady=false;
+const padPrefs={hold:350,guard:0,buzz:true};
+try{
+  const saved=JSON.parse(localStorage.getItem('cubeLab.padPro'));
+  if([200,350,550,750].includes(saved?.hold))padPrefs.hold=saved.hold;
+  if([0,60,120].includes(saved?.guard))padPrefs.guard=saved.guard;
+  if(typeof saved?.buzz==='boolean')padPrefs.buzz=saved.buzz;
+}catch{}
+engine.touchHold=padPrefs.hold;
+$('padHold').value=padPrefs.hold;
+$('padGuard').value=padPrefs.guard;
+$('padBuzz').checked=padPrefs.buzz;
+for(const id of ['padHold','padGuard','padBuzz'])$(id).onchange=()=>{
+  padPrefs.hold=engine.touchHold=Number($('padHold').value);
+  padPrefs.guard=Number($('padGuard').value);
+  padPrefs.buzz=$('padBuzz').checked;
+  try{localStorage.setItem('cubeLab.padPro',JSON.stringify(padPrefs))}catch{}
+  syncPhase(true);$(id).blur();
+};
 function pairing(state,hint){
   $('hostButton').classList.toggle('hidden',state!=='Unavailable');
   $('peerState').textContent=state;
@@ -396,11 +416,15 @@ function detach(){
   connection=null;
   if(old){
     engine.cancelTouch();
-    if(engine.phase==='running')engine.manual=true;
+    $('latency').textContent='—';
+    if(engine.phase==='running'){
+      engine.manual=true;
+      $('laptop').classList.add('linkLost');
+    }
     old.close();
     setStatus('Phone disconnected');
     if(host&&qrReady)$('pairQr').classList.remove('hidden');
-    pairing('Disconnected','Scan again to reconnect.');
+    pairing('Disconnected','Reconnecting… Scan again if needed.');
   }
 }
 function closeHost(){
@@ -415,12 +439,13 @@ function closeHost(){
 function checkLink(now){
   if(connection && now-lastSignal>3000)detach();
 }
-function syncPhase(force=false){
+function syncPhase(force=false,echo){
   let phase=engine.manual?'manual':engine.phase;
   if(engine.inspectionEnabled && phase==='ready')phase=engine.inspectAt===null?'inspectReady':'solveReady';
   if(engine.inspectAt!==null && phase==='idle')phase='inspect';
+  if(lab.busy())phase='paused';
   if(connection?.open && (force||phase!==lastPhase)){
-    connection.send({phase});
+    connection.send({phase,...padPrefs,echo});
     lastPhase=phase;
   }
 }
@@ -449,7 +474,9 @@ function accept(c){
         syncFocus();
       }
     }
-    syncPhase(m.type==='ping');
+    if(m.type==='ping'&&Number.isFinite(m.rtt)&&m.rtt>=0&&m.rtt<5000)
+      $('latency').textContent=Math.round(m.rtt)+' ms';
+    syncPhase(m.type==='ping',m.type==='ping'?m.stamp:undefined);
   });
   const end=()=>{if(connection===c)detach();};
   c.on('close',end);

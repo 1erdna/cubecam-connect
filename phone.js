@@ -2,11 +2,19 @@ const $=id=>document.getElementById(id);
 const mat=$('mat'), landscape=matchMedia('(orientation: landscape)');
 const touches=new Map();
 const hints={
+  paused:'Close the laptop panel to resume',
   inspect:'Inspect · Place both hands to arm',inspectReady:'Lift to inspect',solveReady:'Lift to start solve',
   idle:'Place both hands',arming:'Hold steady',ready:'Ready · Lift both hands',
   running:'Touch both pads to stop',stopped:'Saved · Lift both hands',manual:'Manual timing on laptop'
 };
 let peer,channel,deadline,heartbeat,lastReply,wake;
+let guard=0,buzz=true,rtt,retries=0,retryTimer,pendingStop,stopSent=false;
+function vibrate(ms){
+  if(buzz)try{navigator.vibrate?.(ms)}catch{}
+}
+function clearStop(){
+  clearTimeout(pendingStop);pendingStop=null;
+}
 const session=new URLSearchParams(location.search).get('code')||'';
 const fullButton=$('fullscreen');
 const fullElement=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -37,19 +45,35 @@ async function enterFull(){
 fullButton.onclick=enterFull;
 document.addEventListener('fullscreenchange',fullscreenChanged);
 document.addEventListener('webkitfullscreenchange',fullscreenChanged);
-function send(type){
+function send(type,stamp=performance.now()){
   const sides=new Set(touches.values());
   const left=sides.has('left'),right=sides.has('right');
   $('left').classList.toggle('down',left);
   $('right').classList.toggle('down',right);
-  if(channel?.open)channel.send({type,left,right,stamp:performance.now()});
+  if(!channel?.open)return;
+  if(type==='pads'&&guard&&mat.dataset.phase==='running'&&!stopSent){
+    if(!left||!right)clearStop();
+    else{
+      // Debounce locally, but preserve the phone timestamp of the second landing.
+      if(!pendingStop)pendingStop=setTimeout(()=>{
+        pendingStop=null;stopSent=true;
+        channel?.send({type,left,right,stamp});
+      },guard);
+      return;
+    }
+  }
+  // Do not let a heartbeat overtake a buffered landing on the ordered link.
+  if(type==='ping'&&pendingStop)return;
+  channel.send({type,left,right,stamp,rtt});
 }
 function cancel(){
+  clearStop();
   touches.clear();
   send('cancel');
 }
 function leave(message){
   clearTimeout(deadline);
+  clearTimeout(retryTimer);clearStop();stopSent=false;
   clearInterval(heartbeat);
   const old=peer;
   peer=channel=null;
@@ -60,6 +84,7 @@ function leave(message){
   exitFull();
   $('pair').hidden=false;
   $('message').textContent=message;
+  $('retry').hidden=!session;
 }
 async function keepAwake(){
   if(document.hidden||mat.hidden)return;
@@ -67,10 +92,16 @@ async function keepAwake(){
 }
 function connect(){
   if(peer)return;
+  clearTimeout(retryTimer);$('retry').hidden=true;
   if(!window.Peer)return leave('Check your internet connection and reload.');
   $('message').textContent='Connecting…';
   const p=peer=new Peer();
-  const failed=()=>{if(peer===p)leave('Unable to connect. Scan the QR on your laptop again.');};
+  const failed=()=>{
+    if(peer!==p)return;
+    leave('Connection lost. Reconnecting…');
+    if(retries<5)retryTimer=setTimeout(connect,Math.min(6500,1000*2**retries++));
+    else $('message').textContent='Unable to reconnect. Try again or scan the laptop QR.';
+  };
   deadline=setTimeout(failed,14000);
   p.on('error',failed);
   p.on('open',()=>{
@@ -90,6 +121,19 @@ function connect(){
     c.on('data',m=>{
       if(channel!==c||!Object.hasOwn(hints,m?.phase))return;
       lastReply=performance.now();
+      retries=0;
+      if(Number.isFinite(m.echo)){
+        rtt=Math.max(0,lastReply-m.echo);
+        $('brand').textContent='HAND PAD PRO · '+Math.round(rtt)+' ms';
+      }
+      if([0,60,120].includes(m.guard))guard=m.guard;
+      buzz=m.buzz!==false;
+      if(mat.dataset.phase!==m.phase){
+        if(['ready','solveReady','inspectReady'].includes(m.phase))vibrate(32);
+        if(m.phase==='stopped')vibrate([20,45,20]);
+        if(m.phase==='paused')cancel();
+        clearStop();stopSent=false;
+      }
       if(mat.hidden){
         clearTimeout(deadline);
         $('pair').hidden=true;
@@ -105,15 +149,17 @@ function connect(){
 }
 for(const pad of document.querySelectorAll('.pad')){
   pad.onpointerdown=e=>{
-    if(!landscape.matches||!channel?.open||e.button!==0)return;
+    if(!landscape.matches||!channel?.open||e.button!==0||mat.dataset.phase==='paused')return;
     e.preventDefault();
     pad.setPointerCapture(e.pointerId);
     touches.set(e.pointerId,pad.id);
+    vibrate(10);
     send('pads');
   };
   pad.onpointerup=e=>{if(touches.delete(e.pointerId))send('pads');};
   pad.onlostpointercapture=pad.onpointercancel=e=>{if(touches.has(e.pointerId))cancel();};
 }
+$('retry').onclick=()=>{retries=0;connect()};
 mat.oncontextmenu=e=>e.preventDefault();
 $('exit').onclick=()=>leave('Disconnected. Scan the QR again to reconnect.');
 landscape.addEventListener('change',()=>{

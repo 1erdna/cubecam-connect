@@ -9,7 +9,7 @@ const META={
  F:{axis:2,layer:1},B:{axis:2,layer:-1}
 };
 const isTurn=token=>/^[URFDLB]w?(2'?|')?$/.test(token);
-function parseMoves(algorithm){
+export function parseMoves(algorithm){
  return String(algorithm).trim().split(/\s+/).filter(isTurn).map(token=>{
   const {axis,layer}=META[token[0]];
   const quarters=token.includes('2')?2:token.endsWith("'")?-1:1;
@@ -34,7 +34,7 @@ const rotate=(v,axis,dir)=>{
  return dir===1?[-y,x,z]:[y,-x,z];
 };
 const key=(p,n)=>p.join(',')+'|'+n.join(',');
-function solved(size){
+export function solved(size){
  const stickers=[];
  for(const face of FACE_ORDER){
   for(let r=0;r<size;r++)for(let col=0;col<size;col++)stickers.push({...facesPos(face,r,col,size),color:face});
@@ -44,7 +44,7 @@ function solved(size){
 function inSlice(p,size,{axis,layer,width}){
  return p[axis]*layer>=size-1-2*(width-1);
 }
-function applyMove(stickers,size,move){
+export function applyMove(stickers,size,move){
  const {axis,turn}=move;
  for(const sticker of stickers){
   if(!inSlice(sticker.p,size,move))continue;
@@ -59,7 +59,7 @@ export function cubeState(size=3,algorithm=''){
  for(const move of parseMoves(algorithm))applyMove(stickers,size,move);
  return faceColors(stickers,size);
 }
-function faceColors(stickers,size){
+export function faceColors(stickers,size){
  const byKey=new Map(stickers.map(s=>[key(s.p,s.n),s.color]));
  const result={};
  for(const face of FACE_ORDER){
@@ -88,7 +88,7 @@ function faceNode(name,colors,size){
 // moving slice share the animated parent, leaving the orbit angle independent.
 const orientation={U:'rotateX(90deg)',D:'rotateX(-90deg)',R:'rotateY(90deg)',
  L:'rotateY(-90deg)',B:'rotateY(180deg)',F:'rotateY(0deg)'};
-function buildCube(shape,size){
+export function buildCube(shape,size){
  const slice=document.createElement('div');
  slice.className='turnSlice';
  const tiles=solved(size).map(({p,color:face},index)=>{
