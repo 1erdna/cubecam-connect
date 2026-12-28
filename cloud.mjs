@@ -1,5 +1,5 @@
 import {emptyLab,events,validRow} from './stats.mjs';
-import {connectFirebase} from './firebase-client.mjs?v=34';
+import {connectFirebase} from './firebase-client.mjs?v=lab32';
 const token='1erdna.firebase.active';
 const rowId=r=>r.uid||[r.event,r.session||'main',r.at,r.ms].join('/');
 function flatten(data){
@@ -46,6 +46,7 @@ export function merge(batches,selected={}){
 }
 export function createCloud({$,lab,canUpdate,onProfile,connect=connectFirebase}){
  let api,loading,user,unsubscribe,entries,online=false,busy=false,timer,desired,authReady=false;
+ let queued=false,retryMs=1200;
  const state=text=>$('cloudState').textContent=text;
  const id=()=>user?'firebase-'+user.uid:'guest';
  const pending=()=>{$('accountOpen').dataset.sync='pending'};
@@ -63,14 +64,16 @@ export function createCloud({$,lab,canUpdate,onProfile,connect=connectFirebase})
   const uid=user.uid;
   unsubscribe=api.listen(uid,rows=>{
    if(!current(uid))return;
-   entries=rows;delay(80);
+   entries=rows;
+   if(busy)queued=true;
+   else delay(80);
   },()=>{
    if(!current(uid))return;
    entries=null;pending();state('Cannot read your Firebase history. Check access and retry Sync now.');
   });
  }
  function resume(){
-  if(busy)return;
+  if(busy){queued=true;return}
   if(!canUpdate()){delay(1500);return}
   try{
    if(authReady&&desired?.uid!==user?.uid){
@@ -94,9 +97,11 @@ export function createCloud({$,lab,canUpdate,onProfile,connect=connectFirebase})
    api.connection(ok=>{
     online=ok;
     if(!ok&&user){pending();state('Offline · changes saved on this device.')}
-    if(ok)delay(100);
+    if(ok){retryMs=1200;delay(100)}
    });
-   api.observe(account=>{desired=account;authReady=true;resume()});
+   api.observe(account=>{desired=account;authReady=true;resume()},()=>{
+    authReady=false;pending();state('Google session unavailable. Reload to reconnect. Your local times are preserved.');
+   });
    paint();
   }).catch(()=>{loading=null;state('Unable to load Firebase. Reopen Account when online.');$('signIn').disabled=false});
   return loading;
@@ -109,6 +114,7 @@ export function createCloud({$,lab,canUpdate,onProfile,connect=connectFirebase})
   if(before.checkpoint&&(entries.length<before.checkpoint.count||!entries.some(e=>e.key===before.checkpoint.last))){
    delay(1000);return;
   }
+  const snapshot=entries;
   const keys=entries.map(e=>e.key);
   if(!entries.length&&flatten(before).size)throw Error('Incomplete history');
   const batches=entries.map(e=>e.value);
@@ -136,7 +142,11 @@ export function createCloud({$,lab,canUpdate,onProfile,connect=connectFirebase})
   if(keys.length)remote.checkpoint={count:keys.length,last:keys.at(-1)};
   if(changes(before,remote).length||before.checkpoint?.count!==keys.length&&keys.length)localStorage.setItem(cache,JSON.stringify(remote));
   if(fresh.length){delay();return}
-  state('Synced · '+new Date().toLocaleTimeString());$('accountOpen').dataset.sync='ok';
+  if(!online||entries!==snapshot||queued){
+   pending();delay(120);return;
+  }
+  retryMs=1200;
+  state('Synced · '+remote.rows.length+(remote.rows.length===1?' solve · ':' solves · ')+new Date().toLocaleTimeString());$('accountOpen').dataset.sync='ok';
  }
  async function sync(){
   if(!user||busy)return;
@@ -144,17 +154,29 @@ export function createCloud({$,lab,canUpdate,onProfile,connect=connectFirebase})
   if(!online){pending();state('Offline · changes saved on this device.');return}
   if(!entries){state('Loading your history…');watch();return}
   const uid=user.uid;
-  busy=true;paint();state('Syncing…');
+  queued=false;busy=true;paint();state('Syncing…');
   try{
    if(navigator.locks?.request)await navigator.locks.request('lab-'+uid,()=>exchange(uid));
    else await exchange(uid);
-  }catch{
-   pending();state('Sync paused. Changes stay on this device. Check your connection and retry.');
+  }catch(error){
+   // Ignore the optimistic local echo of a rejected write. Retrying it
+   // immediately would bypass the backoff and flood the database.
+   queued=false;pending();
+   if(/permission.denied/i.test(error?.code||'')){
+    state('Cloud access denied. Check your signed-in account. Local changes are saved.');
+   }else{
+    state('Sync interrupted. Changes saved here. Retrying automatically…');
+    if(online && current(uid)){delay(retryMs);retryMs=Math.min(30000,retryMs*2)}
+   }
   }finally{
    busy=false;paint();
    if(desired?.uid!==user?.uid)resume();
+   else if(queued){queued=false;delay(120)}
   }
  }
+ $('accountPanel').addEventListener('close',()=>{
+  if(document.activeElement===$('accountOpen'))$('accountOpen').blur();
+ });
  $('accountOpen').onclick=()=>{
   $('accountPanel').showModal();
   if(!api){$('signIn').disabled=true;state('Loading Google sign-in…');load().then(()=>{if(api&&!user)state('Sign in to enable automatic sync.')})}
@@ -165,7 +187,9 @@ export function createCloud({$,lab,canUpdate,onProfile,connect=connectFirebase})
   busy=true;paint();state('Finish sign-in in the Google window.');
   try{await api.signIn()}
   catch(e){
-   state(e.code==='auth/popup-blocked'?'Allow the Google pop-up and retry.':
+   state(e.code==='auth/unauthorized-domain'?'Google sign-in is unavailable on this domain. Open the published timer or check Firebase authorized domains.':
+    e.code==='auth/network-request-failed'?'Check your connection, then try Google sign-in again.':
+    e.code==='auth/popup-blocked'?'Allow the Google pop-up and retry.':
     e.code==='auth/popup-closed-by-user'?'Sign-in cancelled. Guest history is unchanged.':
     'Could not sign in. Open the timer directly in Safari or Chrome and retry.');
   }finally{busy=false;paint();await resume()}

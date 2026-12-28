@@ -58,3 +58,21 @@ assert.equal(active,false);
 device.disconnect();send(' ',30);
 assert.equal(closed,1);assert.equal(active,false);
 console.log('Camera zone isolation, hold/release and wired timer lifecycle passed');
+
+// A transient occlusion or one bad landmark must not unarm a steady hand.
+{
+ const {holdMs,releaseMs}=DETECTION_PROFILES.strict;
+ const detector=new HandRestDetector();
+ const sample=(x,t)=>detector.update(x===null?[]:[hand(x)],zones,t);
+ sample(.1,0);
+ assert.equal(sample(.1,holdMs).left,true);
+ sample(null,holdMs+40);
+ assert.equal(sample(.1,holdMs+100).leftSince,0);
+ sample(.19,holdMs+140);
+ assert.equal(sample(.1,holdMs+180).left,true);
+ sample(null,holdMs+220);
+ assert.equal(sample(null,holdMs+220+releaseMs).left,false);
+ assert.equal(sample(.1,holdMs+320).left,false);
+ assert.equal(sample(.1,holdMs+320+holdMs).leftSince,holdMs+320);
+}
+console.log('Brief occlusion, landmark jump, true lift and new hold passed');

@@ -25,6 +25,8 @@ let clockFrame = null;
 let videoFrame = null;
 let streamMode = 'website';
 let lastCanvasDrawAt = 0;
+let frames=0,framePeriod=1000/25,nextClock=0;
+const captureHealth=()=>Math.round(frames*1000/Math.max(1,performance.now()-startedAt))+' fps drawn';
 
 const c = {
   background: '#05070b', panel: '#0b1018', edge: '#2d4558',
@@ -193,16 +195,23 @@ function stopDrawing() {
 function keepDrawing(now){
   if(!mediaRecorder || mediaRecorder.state!=='recording' || streamMode!=='website')return;
   // Webcam hand tracking and the recording canvas run in the same browser tab.
-  // Limit redrawing to ~24fps to avoid overloading MediaPipe on slower laptops.
-  if(now-lastCanvasDrawAt>=42){
-    drawStudio();
-    lastCanvasDrawAt=now;
+  // Carry frame remainder forward. Rounding to the next animation frame
+  // on every tick would turn 25 fps into 20 fps on a 60 Hz display.
+  const elapsed=now-lastCanvasDrawAt;
+  if(elapsed>=framePeriod){
+    drawStudio();frames++;
+    lastCanvasDrawAt=now-(elapsed%framePeriod);
   }
   videoFrame=requestAnimationFrame(keepDrawing);
 }
 function clockTick(){
   if(!mediaRecorder || mediaRecorder.state!=='recording')return;
-  timerLabel.textContent=smallTime(performance.now()-startedAt);
+  const now=performance.now();
+  if(now>=nextClock){
+    timerLabel.textContent=smallTime(now-startedAt);
+    if(streamMode==='website'&&now-startedAt>=1000)message.textContent='Recording · '+captureHealth()+' · Keep this tab visible.';
+    nextClock=now+250;
+  }
   clockFrame=requestAnimationFrame(clockTick);
 }
 function stopClock(){
@@ -228,7 +237,7 @@ function resetButtons(){
   stopClock();stopDrawing();
 }
 function preferredMime(){
-  const types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'];
+  const types=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm','video/mp4'];
   return types.find(type=>MediaRecorder.isTypeSupported(type))||'';
 }
 function stopRecording(){
@@ -283,13 +292,17 @@ async function startRecording(){
     if(!stream.getVideoTracks().length)throw new Error('No video track was captured.');
 
     const mime=preferredMime();
-    const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+    let recorder;
+    try{recorder=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:4000000})}
+    catch{recorder=new MediaRecorder(stream)}
+    let interrupted=false;
     mediaRecorder=recorder;
     chunks=[];
     recorder.addEventListener('dataavailable',evt=>{
       if(evt.data?.size>0)chunks.push(evt.data);
     });
     recorder.addEventListener('error',evt=>{
+      interrupted=true;
       message.textContent='Recording issue: '+(evt.error?.message||'Unknown encoder error.');
       if(recorder.state==='recording')stopRecording();
     });
@@ -319,8 +332,9 @@ async function startRecording(){
       window.dispatchEvent(new CustomEvent('cubeLab:recordingReady',{
         detail:{blob,name:downloadLink.download}
       }));
-      badgeStatus('CLIP READY','ready');
-      message.textContent='Video ready. Download to keep it.';
+      badgeStatus(interrupted?'PARTIAL CLIP':'CLIP READY',interrupted?'error':'ready');
+      message.textContent=interrupted?'Recording interrupted. Check this clip before downloading.':
+        'Video ready. '+(streamMode==='website'?captureHealth()+' · ':'')+'Download to keep it.';
     },{once:true});
 
     if(streamMode==='screen'){
@@ -329,9 +343,9 @@ async function startRecording(){
         if(mediaRecorder===recorder && recorder.state==='recording')stopRecording();
       },{once:true});
     }
-    clearPreviousClip();
     recorder.start(1000);
-    startedAt=performance.now();
+    clearPreviousClip();
+    frames=0;startedAt=lastCanvasDrawAt=nextClock=performance.now();
     timerLabel.textContent='00:00';
     pending=false;startButton.disabled=true;stopButton.disabled=false;
     badgeStatus('● RECORDING','recording');

@@ -80,3 +80,15 @@ assert.equal(c.auth.matches()[0].name,'Rival');
 assert.equal(c.lab.data().rows.length,7);
 assert.equal(c.$('accountOpen').dataset.sync,'ok');
 console.log('Passed: simulated Firebase auth, synced battle profile, blocked popup, guest isolation, overlapping tabs, offline retry, failed writes, in-flight edits, account changes and fresh browser restore.');
+
+// A listener update delivered during a write must drain without a second click.
+beforeWrite=()=>{
+ beforeWrite=null;
+ cloud.set('1790000000000-peer',JSON.stringify([['r:remote',row(90)]]));
+};
+c.lab.add(row(8));await c.sync();
+await new Promise(resolve=>setTimeout(resolve,450));
+assert.equal(c.lab.data().rows.length,9);
+assert.equal(c.$('accountOpen').dataset.sync,'ok');
+assert.match(c.$('cloudState').textContent,/9 solves/);
+console.log('Concurrent remote solve applied after local write');

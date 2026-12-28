@@ -1,10 +1,19 @@
-# 1erdna Lab
+# 1erdna Lab v3.2
 
 [Open 1erdna Lab](https://1erdna.github.io/cubecam-connect/) for speedcubing practice with 2×2 through 5×5, Mirror Cube and Pyraminx. Each puzzle has its own solve history and averages.
 
 Follow the highlighted moves at 0.25× to 2× speed. **Rw** turns the two right layers together. Lowercase Pyraminx moves turn only the tips. Mirror Cube uses 3×3 notation.
 
 Press **Space** to start and stop. During a solve the dashboard fades away, leaving the clock centered in the current tab. Press **Space** or tap the clock to stop.
+
+## What changed in 3.2
+
+- **Webcam** starts in Strict mode. Choose Balanced or Fast under camera settings for shorter holds or a three-finger pose. A brief missed frame can recover the same resting hand. A frozen feed or disconnected camera cancels arming. Press Space to finish if tracking stops during a solve.
+- **Phone pads** use the browser's touch timestamps, with a fallback for older browsers. The indicator below Hold fills as you arm. Motion follows the reduced-motion preference.
+- **Account** shows the synced solve count and retries interrupted writes. Allow pop-ups for Google sign-in.
+- **Record** reports the average canvas redraw rate. This is a rendering diagnostic. Actual encoded FPS depends on your browser and device.
+
+[Check the deployment](https://1erdna.github.io/cubecam-connect/version-check.html) or [try a temporary session](https://1erdna.github.io/cubecam-connect/?practice=temporary) before using hardware. Check both pads, remove one hand at a time, then lift both. Verify a single saved time after landing. Compare a short downloaded recording against the clock.
 
 ## Play and connect
 

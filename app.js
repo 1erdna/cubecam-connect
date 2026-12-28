@@ -1,12 +1,12 @@
 import {createDevices} from './devices.mjs?v=33';
 import {createArena} from './arena.mjs?v=34';
-import {createCloud} from './cloud.mjs?v=34';
+import {createCloud} from './cloud.mjs?v=lab32';
 import {value} from './stats.mjs';
-import { createLab } from './lab.mjs?v=34';
+import { createLab } from './lab.mjs?v=lab32';
 import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
 import { TimerEngine } from './timer-engine.mjs?v=lab23';
-import { HandRestDetector } from './hand-rest-detector.mjs?v=33';
+import { HandRestDetector } from './hand-rest-detector.mjs?v=lab32';
 
 const $ = (id) => document.getElementById(id);
 
@@ -147,6 +147,7 @@ function inspectionDisplay(now){
 }
 function laptopLoop(now) {
   if(cameraSource==='phone') checkLink(now);
+  if(cameraSource==='local' && lastDetectionAt && performance.now()-lastDetectionAt>400)clearTracking();
   arena?.tick();
   const locked=arena?.active()||false,blocked=arena?.blocked()||false;
   const unavailable=engine.phase==='running'||engine.inspectAt!==null;
@@ -165,6 +166,12 @@ function laptopLoop(now) {
   $('leftStatus').textContent=engine.left?'LEFT · RESTING':'LEFT · OFF';
   $('rightStatus').textContent=engine.right?'RIGHT · RESTING':'RIGHT · OFF';
   const phase=engine.phase;
+  const state=engine.inspectAt!==null && phase==='idle'?'inspecting':phase;
+  if(stage.dataset.phase!==state)stage.dataset.phase=state;
+  if(phase==='arming'){
+    const duration=cameraSource==='phone'?engine.touchHold:600;
+    $('holdFill').style?.setProperty('--progress',Math.min(1,Math.max(0,(now-engine.holdAt)/duration)));
+  }
   const phrases={idle:['HANDS DOWN','Place both hands in the zones.'],arming:['HOLD','Keep both hands still.'],ready:['READY','Lift hands to start.'],running:['SOLVING','Rest both hands to stop.'],stopped:['SAVED','Ready for the next solve.']};
   if(cameraSource==='key')phrases.idle=['Ready',matchMedia('(pointer: coarse), (max-width: 660px)').matches?'Tap Start to begin':'Press Space to start'];
   if(cameraSource==='phone'){
@@ -200,8 +207,10 @@ function laptopLoop(now) {
   for(const id of ['sessions','session','analytics','clearHistory','undoEdit','history','trainOpen','padPro','replayDisclosure']){
     if($(id).inert!==inspecting)$(id).inert=inspecting;
   }
-  $('clock').textContent=time;
-  $('clock').className='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
+  const clock=$('clock');
+  if(clock.textContent!==time)clock.textContent=time;
+  const clockClass='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
+  if(clock.className!==clockClass)clock.className=clockClass;
   $("hostButton").disabled=phase==='running';
   for(const id of ['accountOpen','devicesOpen','arenaOpen','deviceStrip'])$(id).inert=inspecting||phase==='running';
   $('accountOpen').disabled=locked;
@@ -273,6 +282,7 @@ function drawOverlay(result) {
 }
 function handleHands(result){
   const now=performance.now();
+  if(lastDetectionAt && now-lastDetectionAt>400)clearTracking();
   const observed=restDetector.update(result.landmarks||[],zones(),now,{
     mirror:video.classList.contains('front')
   });
@@ -291,12 +301,21 @@ async function getDetector() {
   catch {settings.baseOptions.delegate='CPU';handDetector=await HandLandmarker.createFromOptions(fileset,settings);}
   return handDetector;
 }
+// Lost frames, device changes and zone edits are never a hand lift.
+function clearTracking(){
+  restDetector.reset();lastObserved=null;lastDetectionAt=0;
+  camLeft=camRight=camSeenLeft=camSeenRight=camOpenLeft=camOpenRight=false;
+  if(cameraSource==='local'&&!engine.manual){
+    engine.feed(false,false);
+    engine.stopAt=engine.stopConfirmAt=engine.holdAt=engine.releaseAt=null;
+    if(['arming','ready'].includes(engine.phase))engine.phase='idle';
+  }
+}
 function releaseCamera(){
+  clearTracking();
   cameraOn=false;cameraJob++;
   if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}
   video.pause();video.srcObject=null;
-  restDetector.reset();lastObserved=null;lastDetectionAt=0;
-  camLeft=camRight=camSeenLeft=camSeenRight=camOpenLeft=camOpenRight=false;
   $('cameraFrame').classList.remove('active');$('cameraStop').disabled=true;
   ctx.clearRect(0,0,overlay.width,overlay.height);sendPads(true);
 }
@@ -311,8 +330,15 @@ async function startCamera() {
     if(selectedCamera){delete camConstraints.facingMode;camConstraints.deviceId={exact:selectedCamera};}
     const s=await navigator.mediaDevices.getUserMedia({audio:false,video:camConstraints});
     if(job!==cameraJob){s.getTracks().forEach(t=>t.stop());return;}
+    s.getVideoTracks()[0]?.addEventListener('ended',()=>{
+      if(job!==cameraJob)return;
+      releaseCamera();
+      $('cameraMessage').textContent='Camera disconnected. Reconnect and press Start. Use Space to finish an active solve.';
+    },{once:true});
     stream=s;video.srcObject=s;video.classList.toggle('front',front && !$('cameraDevice').value);await video.play();
+    if(job!==cameraJob)return;
     await listCameraDevices();
+    if(job!==cameraJob)return;
     const actualId=s.getVideoTracks()[0]?.getSettings()?.deviceId;
     if(actualId && Array.from($('cameraDevice').options).some(o=>o.value===actualId))$('cameraDevice').value=actualId;
     $('cameraMessage').textContent='Loading on-device hand tracking…';
@@ -322,29 +348,25 @@ async function startCamera() {
     restDetector.reset();lastObserved=null;lastDetectionAt=0;
     $('cameraFrame').classList.add('active');$('cameraStop').disabled=false;
     $('cameraMessage').textContent='Ready · Rest to arm, lift to start.';
-    requestAnimationFrame(trackCamera);
+    requestAnimationFrame(now=>trackCamera(now,job));
   } catch(e) {
+    if(job!==cameraJob)return;
     releaseCamera();
     $('cameraMessage').textContent='Camera error: '+String(e?.message||e)+'. Check HTTPS, permissions, internet, or another app using the camera.';
   } finally {$('cameraButton').disabled=false;}
 }
-function trackCamera(now){
-  if(!cameraOn)return;
-  if(!document.hidden && video.readyState>=2 && video.currentTime!==videoTime && now-frameAt>=65) {
+function trackCamera(now,job){
+  if(!cameraOn||job!==cameraJob)return;
+  if(!document.hidden && video.readyState>=2 && video.currentTime!==videoTime && now-frameAt>=38) {
     frameAt=now;videoTime=video.currentTime;
     try{handleHands(handDetector.detectForVideo(video,now));}
     catch(e){
       $('cameraMessage').textContent='Detection error: '+String(e?.message||e);
-      restDetector.reset();lastObserved=null;lastDetectionAt=0;
-      camLeft=camRight=camSeenLeft=camSeenRight=false;sendPads(true);
+      clearTracking();sendPads(true);
     }
   }
-  if(lastDetectionAt&&now-lastDetectionAt>450){
-    restDetector.reset();lastObserved=null;lastDetectionAt=0;
-    camLeft=camRight=camSeenLeft=camSeenRight=camOpenLeft=camOpenRight=false;
-    sendPads(true);
-  }
-  requestAnimationFrame(trackCamera);
+
+  requestAnimationFrame(next=>trackCamera(next,job));
 }
 $('cameraButton').addEventListener('click',()=>{void startCamera();});
 $('cameraStop').addEventListener('click',()=>{
@@ -360,13 +382,17 @@ $('switchCamera').addEventListener('click',()=>{
 });
 for(const [slider,label] of [['zoneWidth','zoneWidthDisplay'],['zoneTop','zoneTopDisplay']]) $(slider).addEventListener('input',()=>{
   $(label).textContent=$(slider).value+'%';
-  restDetector.reset();lastObserved=null;lastDetectionAt=0;
+  clearTracking();
 });
-// Never restore old zone-only / balanced / responsive choices.
+$('cameraProfile').onchange=()=>{
+  clearTracking();
+  restDetector.setProfile($('cameraProfile').value);
+  if(cameraSource==='local')engine.setStopProfile(restDetector.profile);
+};
 restDetector.setProfile('strict');
 engine.setStopProfile('strict');
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){restDetector.reset();lastObserved=null;lastDetectionAt=0;camLeft=camRight=camSeenLeft=camSeenRight=false;sendPads(true);if(cameraSource==='local'&&engine.phase!=='running')engine.reset();}
+  if(document.hidden){clearTracking();sendPads(true);}
 });
 async function listCameraDevices(){
   if(!navigator.mediaDevices?.enumerateDevices)return;
@@ -399,7 +425,7 @@ function selectCameraSource(mode){
   $('inputArea').classList.toggle('hidden',mode==='key');
   $('laptop').dataset.input=mode;
   $('padGuide').classList.toggle('hidden',mode!=='phone');
-  engine.setStopProfile(mode==='phone'?'touch':'strict');
+  engine.setStopProfile(mode==='phone'?'touch':restDetector.profile);
   if(mode==='local'){
     $('cameraHeading').textContent='Laptop camera';
     void listCameraDevices();
@@ -423,9 +449,7 @@ if(navigator.mediaDevices?.addEventListener){
   navigator.mediaDevices.addEventListener('devicechange',()=>{void listCameraDevices();});
 }
 window.addEventListener('cubeLab:zoneChanged',event=>{
-  restDetector.reset();lastObserved=null;lastDetectionAt=0;
-  camLeft=camRight=camSeenLeft=camSeenRight=camOpenLeft=camOpenRight=false;
-  sendPads(true);
+  clearTracking();sendPads(true);
 });
 
 // One ordered data channel per practice session. Never treat lost input as a lift.
@@ -506,8 +530,12 @@ function accept(c){
   c.on('data',m=>{
     const now=performance.now();
     checkLink(now);
-    if(connection!==c||!Number.isFinite(m?.stamp)||m.stamp<previous)return;
-    previous=m.stamp;
+    if(connection!==c||!Number.isFinite(m?.stamp))return;
+    // Heartbeats use dispatch time, pads use input time. Compare only like clocks.
+    if(m.type!=='ping'){
+      if(m.stamp<previous)return;
+      previous=m.stamp;
+    }
     lastSignal=now;
     if(m.type==='cancel')engine.cancelTouch();
     else if(m.type==='pads'&&typeof m.left==='boolean'&&typeof m.right==='boolean'){

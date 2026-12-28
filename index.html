@@ -12,14 +12,14 @@
   <link rel="stylesheet" href="practice.css?v=puzzles-1">
   <link rel="stylesheet" href="lab.css?v=lab21">
   <link rel="stylesheet" href="studio.css?v=lab23">
-  <link rel="stylesheet" href="connect.css?v=32">
+  <link rel="stylesheet" href="connect.css?v=lab32">
   <script type="module" src="trainer.mjs?v=lab23"></script>
   <script>if(new URLSearchParams(location.search).get("mode")==="phone") location.replace("phone.html"+location.search)</script>
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
-  <script type="module" src="app.js?v=34"></script>
+  <script type="module" src="app.js?v=lab32"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=33">
-  <script type="module" src="recorder.js?v=lab31"></script>
+  <script type="module" src="recorder.js?v=lab32"></script>
   <script type="module" src="cube-preview.js?v=lab23"></script>
   <script defer src="cube-orbit.js?v=turns-1"></script>
   <script type="module" src="replay-gallery.js?v=lab31"></script>
@@ -56,7 +56,7 @@
   <small hidden id="temporaryNote">Temporary practice · Times and matches disappear on reload. Cloud sync is off.</small>
   <section class="sequence" aria-label="Scramble">
     <div id="scramble">Loading scramble…</div>
-    <button id="nextScramble" aria-label="Generate a new scramble" title="New scramble">↻</button>
+    <button id="nextScramble" aria-label="Generate a new scramble" title="New scramble"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg></button>
     <span hidden id="scrambleHint"></span>
   </section>
   <div class="practiceGrid">
@@ -82,7 +82,7 @@
       </section>
       <div id="deviceStrip" hidden><span id="deviceText"></span><button id="armCube">Arm cube</button></div>
       <section id="solveStage" aria-label="Solve timer">
-        <div id="phase" role="status">Ready</div>
+        <div class="phaseBadge"><div id="phase" role="status">Ready</div><span id="holdFill" aria-hidden="true"></span></div>
         <div id="clock" class="clock">0.00</div>
         <div id="help">Press Space to start.</div>
         <div class="padIndicators"><span id="leftStatus"></span><span id="rightStatus"></span></div>
@@ -191,7 +191,10 @@
           <summary>Camera settings</summary>
           <div class="settingsBody">
             <div class="row wrap cameraPicker"><label class="tiny" for="cameraDevice">Camera source</label><select id="cameraDevice" aria-label="Select webcam"><option value="">Default camera</option></select><button type="button" id="switchCamera">Flip</button></div>
-            <p class="tiny">Resting hands · Extra safe</p>
+            <p class="tiny">Use Strict if the timer stops too early.</p>
+            <div class="row wrap cameraPicker"><label for="cameraProfile">Hand detection</label>
+              <select id="cameraProfile"><option value="strict">Strict · 4 fingers</option><option value="balanced">Balanced · 3 fingers</option><option value="responsive">Fast · 3 fingers</option></select>
+            </div>
             <div class="rangeRow"><label for="zoneWidth">Zone width</label><input type="range" id="zoneWidth" min="22" max="45" value="28"><span id="zoneWidthDisplay">28%</span></div>
             <div class="rangeRow"><label for="zoneTop">Zone height</label><input type="range" id="zoneTop" min="10" max="65" value="32"><span id="zoneTopDisplay">32%</span></div>
             <div class="zoneControlFooter"><button type="button" id="resetZonePosition">Reset zones</button></div>

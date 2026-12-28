@@ -46,3 +46,34 @@ dialog.linkPanel{width:min(480px,94vw)}
  #laptop .sequence{margin-bottom:10px}
  .lab header{position:sticky;top:-16px;background:#08172b;z-index:2;padding-block:6px}
 }
+
+/* v3.2 · Give the hold a visible finish line without shifting the clock. */
+#solveStage .phaseBadge{
+ position:relative;display:flex;align-items:center;justify-content:center;
+ min-width:104px;gap:9px;padding:7px 15px;border-radius:24px;
+ border:1px solid #62c9ff45;background:#061728cc;color:#87dfff;
+}
+#solveStage.solving .phaseBadge{display:none}
+#solveStage .phaseBadge::before{
+ content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;
+}
+.phaseBadge #phase{color:inherit;letter-spacing:.16em;line-height:1.2}
+#solveStage[data-phase=arming] .phaseBadge{color:#ffd085;border-color:#ffbe6859}
+#solveStage:is([data-phase=ready],[data-phase=stopped]) .phaseBadge{color:#64f4c1;border-color:#42eba55c;background:#062325}
+#holdFill{position:absolute;bottom:-5px;left:10%;width:80%;height:2px;border-radius:2px;background:currentColor;display:none;transform:scaleX(var(--progress,0));transform-origin:left}
+[data-phase=arming] #holdFill{display:block}
+#clock{font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+#nextScramble svg{display:block;margin:auto}
+#manualStopStart:focus-visible,#nextScramble:focus-visible,.topbar button:focus-visible{outline:2px solid #a5eaff;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ #clock{transition:color .14s ease,text-shadow .14s ease}
+ #solveStage[data-phase=stopped] #clock{animation:labResult .24s ease-out}
+ #solveStage[data-phase=ready] .phaseBadge{animation:labResult .18s ease-out}
+ #nextScramble svg{transition:transform .25s ease}
+ #nextScramble:hover svg{transform:rotate(50deg)}
+ #solveStage:not(.solving) #manualStopStart:active{transform:scale(.97)}
+}
+@keyframes labResult{from{opacity:.67;transform:scale(.975)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){
+ #laptop :is(.topbar,.sequence,.times,.rightSide,.workspaceTools,#clock){transition:none!important;animation:none!important}
+}

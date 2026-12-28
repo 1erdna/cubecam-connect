@@ -45,6 +45,11 @@ async function enterFull(){
 fullButton.onclick=enterFull;
 document.addEventListener('fullscreenchange',fullscreenChanged);
 document.addEventListener('webkitfullscreenchange',fullscreenChanged);
+// Preserve physical event intervals across delayed main-thread callbacks.
+function inputTime(event){
+  const now=performance.now(),stamp=event.timeStamp;
+  return Number.isFinite(stamp)&&stamp>0&&stamp<=now&&now-stamp<2000?stamp:now;
+}
 function send(type,stamp=performance.now()){
   const sides=new Set(touches.values());
   const left=sides.has('left'),right=sides.has('right');
@@ -58,7 +63,7 @@ function send(type,stamp=performance.now()){
       if(!pendingStop)pendingStop=setTimeout(()=>{
         pendingStop=null;stopSent=true;
         channel?.send({type,left,right,stamp});
-      },guard);
+      },Math.max(0,guard-(performance.now()-stamp)));
       return;
     }
   }
@@ -78,6 +83,8 @@ function leave(message){
   const old=peer;
   peer=channel=null;
   touches.clear();
+  for(const side of ['left','right'])$(side).classList.toggle('down',false);
+  rtt=undefined;
   old?.destroy();
   wake?.release();
   mat.hidden=true;
@@ -151,12 +158,12 @@ for(const pad of document.querySelectorAll('.pad')){
   pad.onpointerdown=e=>{
     if(!landscape.matches||!channel?.open||e.button!==0||mat.dataset.phase==='paused')return;
     e.preventDefault();
-    pad.setPointerCapture(e.pointerId);
+    try{pad.setPointerCapture(e.pointerId)}catch{return cancel()}
     touches.set(e.pointerId,pad.id);
+    send('pads',inputTime(e));
     vibrate(10);
-    send('pads');
   };
-  pad.onpointerup=e=>{if(touches.delete(e.pointerId))send('pads');};
+  pad.onpointerup=e=>{if(touches.delete(e.pointerId))send('pads',inputTime(e));};
   pad.onlostpointercapture=pad.onpointercancel=e=>{if(touches.has(e.pointerId))cancel();};
 }
 $('retry').onclick=()=>{retries=0;connect()};

@@ -1,4 +1,4 @@
-import {changes,merge} from './cloud.mjs?v=34';
+import {changes,merge} from './cloud.mjs?v=lab32';
 import {display} from './solve-time.mjs';
 import {emptyLab,validRow,value,summary,average,personal,trend,readBackup} from './stats.mjs';
 const fmt=t=>t===Infinity?'DNF':display(t);

@@ -28,7 +28,7 @@ export async function connectFirebase(){
  return {
   ...databaseStore(db,d),
   current:()=>auth.currentUser,
-  observe:callback=>a.onAuthStateChanged(auth,callback),
+  observe:(callback,failed)=>a.onAuthStateChanged(auth,callback,failed),
   signIn:()=>a.signInWithPopup(auth,provider),
   signOut:()=>a.signOut(auth),
   connection:callback=>d.onValue(d.ref(db,'.info/connected'),snap=>callback(snap.val()===true))
