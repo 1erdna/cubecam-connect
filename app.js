@@ -2,7 +2,7 @@ import {createDevices} from './devices.mjs?v=33';
 import {createArena} from './arena.mjs?v=34';
 import {createCloud} from './cloud.mjs?v=lab32';
 import {value} from './stats.mjs';
-import { createLab } from './lab.mjs?v=lab38';
+import { createLab } from './lab.mjs?v=lab39';
 import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
 import { TimerEngine } from './timer-engine.mjs?v=lab23';
@@ -153,7 +153,7 @@ $('cueTest').addEventListener('click',()=>countdownBeep());
 // Trigger cues from the visible transitions so a cancelled count has no queued GO.
 function countdownBeep(go=false){
   if(!cueLevel)return;
-  // Preserve the original gain at 50% and allow extra headroom over music.
+  // Preserve the original gain at 50% and allow extra headroom for louder cues.
   const peak=0.6*(cueLevel/100)**2;
   try{
     if(!cueAudio||cueAudio.state==='closed'){
@@ -316,7 +316,7 @@ function laptopLoop(now) {
     if(clock.className!==clockClass)clock.className=clockClass;
   }
   updateControl('hostButton','disabled',phase==='running');
-  for(const id of ['wallOpen','localOpen','musicOpen','accountOpen','devicesOpen','arenaOpen','deviceStrip'])updateControl(id,'inert',inspecting||phase==='running');
+  for(const id of ['wallOpen','accountOpen','devicesOpen','arenaOpen','deviceStrip'])updateControl(id,'inert',inspecting||phase==='running');
   updateControl('accountOpen','disabled',locked);
   updateControl('wallOpen','disabled',locked||inspecting||phase==='running');
   requestAnimationFrame(laptopLoop);
