@@ -10,7 +10,7 @@ Press **Space** to start and stop. During a solve the dashboard fades away, leav
 
 Choose **Background** next to Devices. Preview a live wallpaper, choose a JPEG, PNG, WebP or AVIF photo, or select a video your browser can play. Adjust darkness, then press **Apply**. The pause control freezes motion. Videos fill the screen and loop silently. **Reset to original** followed by **Apply** restores the blue theme.
 
-The browser stores one background locally in IndexedDB. Media stays on this device and is independent of account sync. Choosing another background replaces the stored copy. Your original file is unchanged. For a recording that includes your wallpaper, select the browser tab recording option.
+The browser stores one background locally in IndexedDB. Media stays on this device and is independent of account sync. Choosing another background replaces the stored copy. Your original file is unchanged. The timer never sends the background to paired phones. Studio recordings omit it. When recording this timer tab, the app hides the wallpaper and disables the picker until capture ends. Other tabs, external screen sharing and screenshots can still show visible backgrounds. Anyone using this browser profile can see the saved background.
 
 ## What changed in 3.2
 
