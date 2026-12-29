@@ -1,4 +1,4 @@
-# 1erdna Lab v3.5
+# 1erdna Lab v3.6
 
 [Open 1erdna Lab](https://1erdna.github.io/cubecam-connect/) for speedcubing practice with 2×2 through 5×5, Mirror Cube and Pyraminx. Each puzzle has its own solve history and averages.
 
@@ -6,7 +6,13 @@ Follow the highlighted moves at 0.25× to 2× speed. **Rw** turns the two right 
 
 Press **Space** to start and stop. During a solve the dashboard fades away, leaving the clock centered in the current tab. Press **Space** or tap the clock to stop.
 
-## Backgrounds in 3.5
+## Spotify
+
+Open **Spotify** beside Background. Paste a full link from Spotify’s Share menu, save it and open it in Spotify. Music continues independently while you solve.
+
+For optional Premium controls, register a Spotify Web API app at https://developer.spotify.com/dashboard with the exact redirect URI `https://1erdna.github.io/cubecam-connect/spotify-return.html`. Add authorized testers in the dashboard if needed. Enter the public Client ID in **Connect a Spotify Premium remote** and approve playback control. Never enter a secret. Start playback on your device first. This page uses PKCE and holds tokens in memory until disconnect or reload. No Spotify audio goes through the timer.
+
+## Backgrounds in 3.6
 
 Choose **Background** next to Devices. Preview a live wallpaper, choose a JPEG, PNG, WebP or AVIF photo, or select a video your browser can play. Adjust darkness, then press **Apply**. The pause control freezes motion. Videos fill the screen and loop silently. **Reset to original** followed by **Apply** restores the blue theme.
 
