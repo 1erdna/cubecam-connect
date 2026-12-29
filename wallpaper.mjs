@@ -50,13 +50,38 @@ async function decode(choice){
   return el;
  }catch{release(el);throw Error('Cannot display this file. Try a JPEG, PNG, MP4 or WebM.')}
 }
+// Automatic holds never change the user's saved Motion preference.
+const saver=$('videoSaver'), stage=$('solveStage'), camera=$('cameraFrame'), recorder=$('recordingTarget');
+function holdVideo(){
+ const phase=stage.dataset.phase;
+ return wall.style.display==='none'||(active.saver!==false&&(
+  recorder.disabled||camera.classList.contains('active')||
+  (phase&&phase!=='idle'&&phase!=='stopped')||stage.classList.contains('solving')
+ ));
+}
+function refreshVideo(){
+ if(active.kind==='video')animate(wall,!pause.checked&&!panel.open);
+}
+const holds=new MutationObserver(refreshVideo);
+for(const [node,attributeFilter] of [[stage,['data-phase','class']],[camera,['class']],[recorder,['disabled']],[wall,['style']]]){
+ holds.observe(node,{attributes:true,attributeFilter});
+}
+const speed=$('wallSpeed');
+const videoRate=choice=>[0.25,0.5,0.75,1].includes(choice.rate)?choice.rate:0.5;
+if(speed)speed.onchange=()=>{
+ if(draft?.kind!=='video')return;
+ draft.rate=Number(speed.value);
+ sample.querySelector('video').playbackRate=videoRate(draft);
+};
 function animate(host,on){
  on=on&&!document.hidden;
  host.classList.toggle('still',!on);
  const video=host.querySelector('video');
  if(video){
+  if(host===wall&&holdVideo())on=false;
+  if(on===!video.paused)return;
   if(on)video.play().catch(()=>{
-   if(video.parentNode===host&&video.paused&&!host.classList.contains('still')){
+   if((host!==wall||!holdVideo())&&video.parentNode===host&&video.paused&&!host.classList.contains('still')){
     if(host===sample){motion.checked=false;status.textContent='Playback blocked. Enable Motion to retry.'}
     else pause.checked=true;
    }
@@ -68,6 +93,7 @@ function paint(host,choice,node){
  release(host.firstElementChild);
  host.className=choice.kind;
  host.style.setProperty('--shade',choice.dim/100);
+ if(node?.tagName==='VIDEO')node.playbackRate=videoRate(choice);
  if(node)host.append(node);
 }
 function show(choice,node){
@@ -81,6 +107,11 @@ function show(choice,node){
 function preview(choice,node){
  draft=choice;paint(sample,draft,node);
  dim.value=choice.dim;$('wallValue').textContent=choice.dim+'%';
+ if(saver){
+  $('videoOptions').hidden=choice.kind!=='video';
+  saver.checked=choice.saver!==false;
+  speed.value=String(videoRate(choice));
+ }
  motion.disabled=choice.kind==='photo';
  motion.checked=choice.motion&&!motion.disabled;
  animate(sample,motion.checked);
@@ -133,6 +164,7 @@ motion.onchange=()=>{
 $('wallApply').onclick=async()=>{
  if(!draft)return;
  const choice={...draft};
+ if(saver&&choice.kind==='video')choice.saver=saver.checked;
  show(choice,sample.firstElementChild);
  panel.close();
  try{await storage(choice)}
