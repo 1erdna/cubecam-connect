@@ -4,7 +4,11 @@ const panel=$('musicPanel'), client=$('musicClient'), link=$('musicLink');
 const home='https://open.spotify.com/';
 const redirect=new URL('spotify-return.html',location.href).href;
 $('musicReturn').textContent=redirect;
-const note=text=>$('musicStatus').textContent=text;
+const note=text=>{
+ $('musicStatus').textContent=text;
+ const status=$('localStatus');
+ if(status&&$('localPanel').open&&$('localImport').open)status.textContent=text;
+};
 function read(key){try{return localStorage.getItem('lab.spotify.'+key)||''}catch{return ''}}
 function save(key,value){
  try{localStorage.setItem('lab.spotify.'+key,value);return true}catch{return false}
@@ -119,7 +123,12 @@ async function tokens(fields,id){
  return {access:data.access_token,refresh:data.refresh_token,until:Date.now()+data.expires_in*1000-30000,id};
 }
 $('musicCancel').onclick=()=>reset('Connection cancelled.');
-connect.onclick=async()=>{
+connect.onclick=()=>authorize(false);
+export function allowPlaylists(){
+ if(!client.value||pending)return false;
+ authorize(true);return true;
+}
+async function authorize(playlists){
  const id=client.value.trim();
  if(!/^[a-f0-9]{32}$/i.test(id)){note('Enter the 32-character public Client ID. Never paste a secret.');return}
  const popup=window.open('about:blank','_blank','popup,width=520,height=720');
@@ -148,7 +157,7 @@ connect.onclick=async()=>{
  try{
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
   const params=new URLSearchParams({response_type:'code',client_id:id,redirect_uri:redirect,
-   scope:'user-modify-playback-state',state,code_challenge_method:'S256',code_challenge:base64(new Uint8Array(digest))});
+   scope:'user-modify-playback-state'+(playlists?' playlist-read-private playlist-read-collaborative':''),state,code_challenge_method:'S256',code_challenge:base64(new Uint8Array(digest))});
   popup.location.replace('https://accounts.spotify.com/authorize?'+params);
  }catch{popup.close();reset('Could not start Spotify sign-in. Use HTTPS and allow pop-ups.')}
 };
@@ -188,3 +197,45 @@ async function command(action){
  finally{busy=false}
 }
 for(const button of controls.querySelectorAll('[data-command]'))button.onclick=()=>command(button.dataset.command);
+
+// Request playlist access only when the user selects the import feature.
+export async function playlistMetadata(link){
+ const id=spotifyLink(link).match(/playlist\/([A-Za-z0-9]{22})$/)?.[1];
+ if(!id)throw Error('Paste a full open.spotify.com/playlist/ link.');
+ if(!auth?.access)throw Error('Connect Spotify first, then try again or use CSV.');
+ if(Date.now()>=auth.until){
+  const previous=auth;
+  const renewed=previous.saved?await renew(previous):await tokens({grant_type:'refresh_token',refresh_token:previous.refresh},previous.id);
+  if(auth!==previous)throw Error('Account changed. Retry import.');
+  renewed.refresh ||= previous.refresh;
+  auth=renewed;
+ }
+ const session=auth;
+ async function get(path){
+  const response=await fetch('https://api.spotify.com/v1/playlists/'+id+path,{
+   headers:{Authorization:'Bearer '+session.access},referrerPolicy:'no-referrer',cache:'no-store'
+  });
+  if(auth!==session)throw Error('Spotify connection changed. Try again.');
+  if(!response.ok)throw Error(({
+   401:'Reconnect Spotify or use CSV.',
+   403:'Spotify refused access. Allow playlist access or use CSV.',
+   404:'Playlist unavailable. Check the link and permissions or use CSV.',
+   429:'Spotify is busy. Try later or use CSV.'
+  })[response.status]||'Spotify could not read this playlist. Try CSV.');
+  return response.json();
+ }
+ const meta=await get('?fields=name');
+ const songs=[];
+ for(let offset=0;;){
+  const page=await get('/items?limit=50&offset='+offset);
+  if(!Array.isArray(page.items))throw Error('Unexpected Spotify playlist response.');
+  for(const row of page.items){
+   const t=row?.item??row?.track;
+   songs.push(t?.name&&(!t.type||t.type==='track')?{title:t.name,artists:(t.artists||[]).map(a=>a.name),uri:t.id||''}:{title:'Unavailable item',artists:[],unavailable:true});
+  }
+  if(!page.next)break;
+  if(!page.items.length)throw Error('Spotify returned an incomplete playlist. Try again.');
+  offset+=page.items.length;
+ }
+ return {name:meta.name||'Spotify playlist',link:spotifyLink(link),songs};
+}
