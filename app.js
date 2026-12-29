@@ -145,14 +145,20 @@ function inspectionDisplay(now){
   lastCall=call;
   return elapsed>=17000?'DNF':elapsed>=15000?'+2':String(Math.ceil((15000-elapsed)/1000));
 }
+// Keep input sampling at full speed without rewriting unchanged controls every frame.
+function updateControl(id,key,value){
+  const node=$(id);
+  if(node[key]!==value)node[key]=value;
+}
 function laptopLoop(now) {
   if(cameraSource==='phone') checkLink(now);
   if(cameraSource==='local' && lastDetectionAt && performance.now()-lastDetectionAt>400)clearTracking();
   arena?.tick();
   const locked=arena?.active()||false,blocked=arena?.blocked()||false;
   const unavailable=engine.phase==='running'||engine.inspectAt!==null;
-  $('nextScramble').disabled=$('event').disabled=unavailable||locked;
-  $('manualStopStart').disabled=blocked;
+  for(const id of ['nextScramble','event'])updateControl(id,'disabled',unavailable||locked);
+  const connected=devices?.connected();
+  updateControl('manualStopStart','disabled',blocked||!!(connected&&engine.phase!=='running'&&(!engine.inspectionEnabled||engine.inspectAt!==null)));
   if(lab.busy()){
     if(engine.phase==='arming'||engine.phase==='ready')engine.reset();
     if(cameraSource==='phone')syncPhase();
@@ -163,8 +169,8 @@ function laptopLoop(now) {
   }else engine.update(now);
   $('leftStatus').classList.toggle('on',engine.left);
   $('rightStatus').classList.toggle('on',engine.right);
-  $('leftStatus').textContent=engine.left?'LEFT · RESTING':'LEFT · OFF';
-  $('rightStatus').textContent=engine.right?'RIGHT · RESTING':'RIGHT · OFF';
+  updateControl('leftStatus','textContent',engine.left?'LEFT · RESTING':'LEFT · OFF');
+  updateControl('rightStatus','textContent',engine.right?'RIGHT · RESTING':'RIGHT · OFF');
   const phase=engine.phase;
   const state=engine.inspectAt!==null && phase==='idle'?'inspecting':phase;
   if(stage.dataset.phase!==state)stage.dataset.phase=state;
@@ -181,26 +187,27 @@ function laptopLoop(now) {
   }
   if(engine.manual)phrases.running[1]='Press Space to stop';
   syncFocus();
-  $('phase').textContent=phase==='running'&&engine.stopConfirmAt!==null
+  let phaseText=phase==='running'&&engine.stopConfirmAt!==null
     ?'CONFIRMING HAND PLACEMENT':phrases[phase][0];
-  $('help').textContent=phase==='running'&&engine.stopConfirmAt!==null
+  let helpText=phase==='running'&&engine.stopConfirmAt!==null
     ?'Hold both hands still.'
     :phrases[phase][1];
   const inspecting=engine.inspectAt!==null;
   if(!inspecting)lastCall=0;
   if(engine.inspectionEnabled && phase!=='running'){
     if(inspecting){
-      $('phase').textContent=phase==='ready'?'Ready · lift to solve':phase==='arming'?'Hold steady':'Inspection';
-      $('help').textContent=cameraSource==='key'?'Tap Start or press Space to solve':'Hold both hands, then lift to start · or press Space';
+      phaseText=phase==='ready'?'Ready · lift to solve':phase==='arming'?'Hold steady':'Inspection';
+      helpText=cameraSource==='key'?'Tap Start or press Space to solve':'Hold both hands, then lift to start · or press Space';
     }else if(phase==='idle'||phase==='ready'){
-      $('help').textContent=cameraSource==='key'?'Tap Inspect or press Space':phase==='ready'?'Lift to inspect':'Hold and lift both hands to inspect';
+      helpText=cameraSource==='key'?'Tap Inspect or press Space':phase==='ready'?'Lift to inspect':'Hold and lift both hands to inspect';
     }
   }
-  if(devices?.connected()&&!inspecting&&phase!=='running'){
-    $('help').textContent=engine.inspectionEnabled?'Press Space to inspect, then use your device':'Use your connected device to start';
+  if(connected&&!inspecting&&phase!=='running'){
+    helpText=engine.inspectionEnabled?'Press Space to inspect, then use your device':'Use your connected device to start';
   }
-  if(blocked){$('phase').textContent='Battle';$('help').textContent=$('roundText').textContent}
-  if(devices?.connected()&&phase!=='running'&&(!engine.inspectionEnabled||inspecting))$('manualStopStart').disabled=true;
+  if(blocked){phaseText='Battle';helpText=$('roundText').textContent}
+  updateControl('phase','textContent',phaseText);
+  updateControl('help','textContent',helpText);
   const time=inspecting?inspectionDisplay(now):display(engine.elapsed(now));
   const buttonLabel=phase==='running'?'Stop':engine.inspectionEnabled&&!inspecting?'Inspect':'Start';
   if($('manualStopStart').textContent!==buttonLabel)$('manualStopStart').textContent=buttonLabel;
@@ -211,10 +218,10 @@ function laptopLoop(now) {
   if(clock.textContent!==time)clock.textContent=time;
   const clockClass='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
   if(clock.className!==clockClass)clock.className=clockClass;
-  $("hostButton").disabled=phase==='running';
-  for(const id of ['wallOpen','accountOpen','devicesOpen','arenaOpen','deviceStrip'])$(id).inert=inspecting||phase==='running';
-  $('accountOpen').disabled=locked;
-  $('wallOpen').disabled=locked||inspecting||phase==='running';
+  updateControl('hostButton','disabled',phase==='running');
+  for(const id of ['wallOpen','accountOpen','devicesOpen','arenaOpen','deviceStrip'])updateControl(id,'inert',inspecting||phase==='running');
+  updateControl('accountOpen','disabled',locked);
+  updateControl('wallOpen','disabled',locked||inspecting||phase==='running');
   requestAnimationFrame(laptopLoop);
 }
 lab.render();requestAnimationFrame(laptopLoop);
