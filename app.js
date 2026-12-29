@@ -2,7 +2,7 @@ import {createDevices} from './devices.mjs?v=33';
 import {createArena} from './arena.mjs?v=34';
 import {createCloud} from './cloud.mjs?v=lab32';
 import {value} from './stats.mjs';
-import { createLab } from './lab.mjs?v=lab32';
+import { createLab } from './lab.mjs?v=lab33';
 import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
 import { TimerEngine } from './timer-engine.mjs?v=lab23';
@@ -212,8 +212,9 @@ function laptopLoop(now) {
   const clockClass='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
   if(clock.className!==clockClass)clock.className=clockClass;
   $("hostButton").disabled=phase==='running';
-  for(const id of ['accountOpen','devicesOpen','arenaOpen','deviceStrip'])$(id).inert=inspecting||phase==='running';
+  for(const id of ['wallOpen','accountOpen','devicesOpen','arenaOpen','deviceStrip'])$(id).inert=inspecting||phase==='running';
   $('accountOpen').disabled=locked;
+  $('wallOpen').disabled=locked||inspecting||phase==='running';
   requestAnimationFrame(laptopLoop);
 }
 lab.render();requestAnimationFrame(laptopLoop);

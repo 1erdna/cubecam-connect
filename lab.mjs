@@ -284,7 +284,7 @@ export function createLab(doc,reset,temporary=false){
    if(blocked||snapshot!==storage.getItem(key))throw Error('Storage conflict');
    const value=JSON.stringify(next);storage.setItem(key,value);snapshot=value;
    data=next;undo=null;render();
-  },busy:()=>dialogs.some(d=>d.open)||$('trainer')?.open||$('analysis')?.open||$('arenaPanel')?.open||$('devicesPanel')?.open||$('accountPanel')?.open,changePuzzle(){undo=null;render()},
+  },busy:()=>dialogs.some(d=>d.open)||$('trainer')?.open||$('analysis')?.open||$('arenaPanel')?.open||$('devicesPanel')?.open||$('accountPanel')?.open||$('wallPanel')?.open,changePuzzle(){undo=null;render()},
   get inspection(){return data.inspect},
   toggleInspection(){data.inspect=!data.inspect;update();return data.inspect}};
 }

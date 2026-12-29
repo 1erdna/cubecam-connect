@@ -1,0 +1,68 @@
+#wall{position:fixed;inset:0;z-index:-1;pointer-events:none}
+#wall,#wallSample,#wallThemes i{overflow:hidden;background:#030815;isolation:isolate}
+#wall[hidden],body:has(#wall:not([hidden]))>.aurora{display:none}
+:is(#wall,#wallSample)>:is(video,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;max-width:none}
+:is(#wall,#wallSample)::after{content:"";position:absolute;inset:0;background:rgb(1 6 17 / var(--shade,0));pointer-events:none}
+body:has(#wall:not([hidden])) :is(#clock,#help,.wordmark,.padIndicators){text-shadow:0 2px 5px #000b,0 0 25px #0009}
+body:has(#wall:not([hidden])) #solveStage.solving{background:rgb(2 5 13 / .26)}
+body:has(#wall:not([hidden])) .motionControl{display:grid}
+#wallPanel{width:min(460px,94vw);max-height:92dvh;padding:20px;background:linear-gradient(145deg,#0e2038,#070f1f 55%);border:1px solid #314b68;border-radius:22px;color:#edf7ff;box-shadow:0 24px 100px #0009;overflow:auto}
+#wallPanel::backdrop{background:rgba(0,5,14,.64);backdrop-filter:blur(5px)}
+#wallPanel :is(header,footer,.wallRow){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#wallPanel header{margin:0 0 14px}
+#wallPanel h2{margin:0;font:650 19px system-ui;letter-spacing:-.4px}
+#wallPanel #wallClose{min-width:30px;min-height:30px;padding:0;font-size:21px}
+#wallPreview{position:relative;display:grid;place-items:center;height:clamp(86px,19vh,168px);border-radius:14px;border:1px solid #294866;overflow:hidden}
+#wallSample{position:absolute;inset:0}
+#wallPreview span{position:relative;font:650 clamp(38px,7vh,64px)/1 system-ui;letter-spacing:-.04em;text-shadow:0 2px 15px #000b}
+#wallPanel .wallRow{margin:16px 0 8px;font-size:13px}
+#wallPanel .wallRow label{display:flex;align-items:center;gap:6px}
+#wallPanel input{accent-color:#78deff}
+#wallPanel #wallAnimate{width:16px;height:16px;min-height:0;margin:0}
+#wallPanel #wallDim{width:100%;margin:0;cursor:pointer}
+#wallValue,#wallStatus{color:#91deff}
+#wallThemes,#wallPick{display:grid;gap:8px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#wallThemes button{display:grid;gap:6px;padding:4px 4px 7px;font:550 11px system-ui;min-width:0;border-radius:12px;color:#caddf6}
+#wallThemes button[aria-pressed=true],#wallPick button[aria-pressed=true]{border-color:#69dbff;color:#9ee9ff;background:#0a3451}
+#wallThemes i{position:relative;display:block;border-radius:8px;height:46px;width:100%}
+#wallPick{grid-template-columns:1fr 1fr;margin-top:12px}
+#wallPick button{font-size:13px;gap:7px;min-height:40px}
+#wallPick svg{width:16px;height:16px;stroke:#89dcff;stroke-width:1.7;fill:none}
+#wallPanel footer{margin-top:18px}
+#wallPanel #wallReset{background:transparent;color:#bacfe7;border-color:transparent;padding:6px}
+#wallPanel #wallApply{min-width:100px;background:#7fdfff;color:#041324}
+#wallPanel small,#wallStatus{font-size:12px;line-height:1.45;display:block}
+#wallPanel small{color:#a8bdd6}
+#wallStatus{margin:6px 0;overflow-wrap:anywhere}
+#wallPanel button:focus-visible{outline:2px solid #aff1ff;outline-offset:2px}
+@media(max-width:390px){
+ #laptop #connectBar button{font-size:11px;padding:6px 8px;gap:4px}
+ #laptop #connectBar{gap:5px}
+ #wallPanel{padding:13px}
+ #wallPick button{font-size:12px;padding:6px}
+ #wallThemes{gap:4px}
+}
+:is(#wall,#wallSample,#wallThemes i)::before{content:"";position:absolute;inset:-15%;pointer-events:none}
+#wallSample.original::before,#wallThemes .original::before{
+ background:radial-gradient(ellipse at 18% 8%,transparent 43%,#008de096 51%,#10388166 57%,transparent 70%),radial-gradient(ellipse at 90% 98%,transparent 44%,#0073d7 53%,#031d42 61%,transparent 73%),#040e22}
+.polar::before{background:
+ radial-gradient(ellipse at 66% 4%,transparent 32%,#1df2c5ac 42%,#14668999 51%,transparent 66%),
+ radial-gradient(ellipse at 20% 85%,transparent 25%,#486bab 43%,#673ab944 55%,transparent 66%),
+ linear-gradient(155deg,#041226,#072435 40%,#080b29 76%);animation:polarDrift 14s ease-in-out infinite alternate}
+.dusk::before{background:radial-gradient(circle at 68% 56%,#fff3ac 0%,#ffce84 6%,transparent 6.3%),
+ radial-gradient(ellipse at 70% 64%,#ff9367,transparent 42%),linear-gradient(#100e39 10%,#70348c 38%,#ed7477 64%,#39194c 65%,#060d22 87%);animation:sunset 17s ease-in-out infinite alternate}
+.dusk{background:#191336}
+.orbit::before{background:radial-gradient(ellipse at 50% 50%,#060414 24%,#5f2fa0 31%,#e4c1ff 32%,#784cb8 33%,transparent 43%),
+ radial-gradient(ellipse at 48% 46%,transparent 36%,#4341b2 41%,#080824 57%);animation:orbitSpin 34s linear infinite;transform:rotate(-25deg) scale(1.4)}
+#wallThemes i::before,.still::before{animation-play-state:paused!important}
+@keyframes polarDrift{from{transform:translate(-4%,-6%) rotate(-6deg)}to{transform:translate(5%,5%) rotate(5deg) scale(1.15)}}
+@keyframes sunset{from{transform:scale(1.02) translateY(5%)}to{transform:scale(1.12) translateY(-6%)}}
+@keyframes orbitSpin{from{transform:rotate(-25deg) scale(1.4)}to{transform:rotate(335deg) scale(1.4)}}
+.aurora{filter:brightness(calc(1 - var(--original-dim,0)))}
+#wallNotice{position:fixed;z-index:100;bottom:18px;left:50%;transform:translateX(-50%);background:#0a2036;border:1px solid #3a6288;padding:10px 16px;border-radius:10px;max-width:92vw}
+#wallPanel #wallDim{min-height:20px;padding:0;border:none}
+#wallThemes button{grid-template-columns:1fr}
+body:has(#wall.photo:not([hidden])) .motionControl{display:none}
+#wallSample.original::before{animation:polarDrift 23s ease-in-out infinite alternate}
+#wallPanel #wallTitle{text-transform:none}
+#wallPanel #wallPick svg{flex-shrink:0}
