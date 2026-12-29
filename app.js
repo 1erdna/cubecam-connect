@@ -150,6 +150,7 @@ function updateControl(id,key,value){
   const node=$(id);
   if(node[key]!==value)node[key]=value;
 }
+let lastClockPaint=null;
 function laptopLoop(now) {
   if(cameraSource==='phone') checkLink(now);
   if(cameraSource==='local' && lastDetectionAt && performance.now()-lastDetectionAt>400)clearTracking();
@@ -208,16 +209,21 @@ function laptopLoop(now) {
   if(blocked){phaseText='Battle';helpText=$('roundText').textContent}
   updateControl('phase','textContent',phaseText);
   updateControl('help','textContent',helpText);
-  const time=inspecting?inspectionDisplay(now):display(engine.elapsed(now));
   const buttonLabel=phase==='running'?'Stop':engine.inspectionEnabled&&!inspecting?'Inspect':'Start';
   if($('manualStopStart').textContent!==buttonLabel)$('manualStopStart').textContent=buttonLabel;
   for(const id of ['sessions','session','analytics','clearHistory','undoEdit','history','trainOpen','padPro','replayDisclosure']){
     if($(id).inert!==inspecting)$(id).inert=inspecting;
   }
-  const clock=$('clock');
-  if(clock.textContent!==time)clock.textContent=time;
-  const clockClass='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
-  if(clock.className!==clockClass)clock.className=clockClass;
+  // Limit only the running display. Input, elapsed time and final results stay full rate.
+  const economical=phase==='running'&&$('wall').dataset.economy==='true';
+  if(!economical||lastClockPaint===null||now-lastClockPaint>=32){
+    lastClockPaint=economical?now:null;
+    const time=inspecting?inspectionDisplay(now):display(engine.elapsed(now));
+    const clock=$('clock');
+    if(clock.textContent!==time)clock.textContent=time;
+    const clockClass='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
+    if(clock.className!==clockClass)clock.className=clockClass;
+  }
   updateControl('hostButton','disabled',phase==='running');
   for(const id of ['wallOpen','accountOpen','devicesOpen','arenaOpen','deviceStrip'])updateControl(id,'inert',inspecting||phase==='running');
   updateControl('accountOpen','disabled',locked);
@@ -250,8 +256,8 @@ function sendPads(force=false) {
     if(!cameraOn || !seen)return 'NO HAND';
     return open?'HOLD STILL':'OPEN HAND';
   };
-  $('phoneLeft').textContent='LEFT · '+cameraLabel(pads.left,camSeenLeft,camOpenLeft);
-  $('phoneRight').textContent='RIGHT · '+cameraLabel(pads.right,camSeenRight,camOpenRight);
+  updateControl('phoneLeft','textContent','LEFT · '+cameraLabel(pads.left,camSeenLeft,camOpenLeft));
+  updateControl('phoneRight','textContent','RIGHT · '+cameraLabel(pads.right,camSeenRight,camOpenRight));
   if(!force && now-lastSentAt<85)return;
   lastSentAt=now;
   if(cameraSource==='local') {
