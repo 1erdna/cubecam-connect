@@ -125,11 +125,37 @@ document.addEventListener('click',e=>{
   if(e.detail>0)e.target.closest('button,summary')?.blur();
 });
 $('event').addEventListener('change',()=>$('event').blur());
+// Only keyboard starts use the pre-roll. The engine remains outside a solve
+// until the first green frame, so cancelling cannot save a spurious result.
+const countdown=$('countdown');
+let deadline=null,greenUntil=0;
+function cancelCountdown(){
+  if(deadline===null)return;
+  deadline=null;
+  countdown.close();
+}
+countdown.addEventListener('cancel',cancelCountdown);
+countdown.addEventListener('click',cancelCountdown);
+addEventListener('blur',cancelCountdown);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelCountdown()});
+function startCountdown(){
+  if(arena?.blocked()||devices?.connected())return;
+  $('countNumber').textContent='3';
+  countdown.showModal();
+  deadline=performance.now()+3000;
+}
 document.addEventListener('keydown',e=>{
   if(lab.busy()||e.code!=='Space'||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(deadline!==null){
+    e.preventDefault();
+    if(!e.repeat)cancelCountdown();
+    return;
+  }
   if(!focused&&['INPUT','TEXTAREA','SELECT','SUMMARY','BUTTON'].includes(document.activeElement?.tagName))return;
   e.preventDefault();
-  if(!e.repeat)manual();
+  if(e.repeat)return;
+  if(engine.phase==='running'||engine.inspectionEnabled)manual();
+  else startCountdown();
 });
 let lastCall=0;
 function inspectionDisplay(now){
@@ -160,6 +186,19 @@ function laptopLoop(now) {
   for(const id of ['nextScramble','event'])updateControl(id,'disabled',unavailable||locked);
   const connected=devices?.connected();
   updateControl('manualStopStart','disabled',blocked||!!(connected&&engine.phase!=='running'&&(!engine.inspectionEnabled||engine.inspectAt!==null)));
+  if(deadline!==null){
+    if(document.hidden||blocked||connected||lab.busy()||engine.phase==='running')cancelCountdown();
+    else if(now<deadline){
+      updateControl('countNumber','textContent',String(Math.min(3,Math.ceil((deadline-now)/1000))));
+      requestAnimationFrame(laptopLoop);return;
+    }else{
+      cancelCountdown();
+      manual();
+      if(engine.phase==='running')greenUntil=performance.now()+750;
+    }
+  }
+  if(engine.phase!=='running')greenUntil=0;
+  stage.classList.toggle('greenStart',now<greenUntil);
   if(lab.busy()){
     if(engine.phase==='arming'||engine.phase==='ready')engine.reset();
     if(cameraSource==='phone')syncPhase();
@@ -180,7 +219,7 @@ function laptopLoop(now) {
     $('holdFill').style?.setProperty('--progress',Math.min(1,Math.max(0,(now-engine.holdAt)/duration)));
   }
   const phrases={idle:['HANDS DOWN','Place both hands in the zones.'],arming:['HOLD','Keep both hands still.'],ready:['READY','Lift hands to start.'],running:['SOLVING','Rest both hands to stop.'],stopped:['SAVED','Ready for the next solve.']};
-  if(cameraSource==='key')phrases.idle=['Ready',matchMedia('(pointer: coarse), (max-width: 660px)').matches?'Tap Start to begin':'Press Space to start'];
+  if(cameraSource==='key')phrases.idle=['Ready',matchMedia('(pointer: coarse), (max-width: 660px)').matches?'Tap Start to begin':'Space · 3–2–1 start'];
   if(cameraSource==='phone'){
     phrases.idle=['PHONE PADS',connection?.open?'Place a hand on each pad.':'Pair your phone or press Space to start.'];
     phrases.running[1]=engine.manual||!connection?.open?'Press Space to stop.':'Touch both pads to stop.';
