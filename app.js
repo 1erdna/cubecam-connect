@@ -2,7 +2,7 @@ import {createDevices} from './devices.mjs?v=33';
 import {createArena} from './arena.mjs?v=34';
 import {createCloud} from './cloud.mjs?v=lab32';
 import {value} from './stats.mjs';
-import { createLab } from './lab.mjs?v=lab33';
+import { createLab } from './lab.mjs?v=lab36';
 import { display } from './solve-time.mjs';
 import { pairingLink, renderPairingQr } from './pair-qr.mjs';
 import { TimerEngine } from './timer-engine.mjs?v=lab23';
@@ -225,7 +225,7 @@ function laptopLoop(now) {
     if(clock.className!==clockClass)clock.className=clockClass;
   }
   updateControl('hostButton','disabled',phase==='running');
-  for(const id of ['wallOpen','accountOpen','devicesOpen','arenaOpen','deviceStrip'])updateControl(id,'inert',inspecting||phase==='running');
+  for(const id of ['wallOpen','musicOpen','accountOpen','devicesOpen','arenaOpen','deviceStrip'])updateControl(id,'inert',inspecting||phase==='running');
   updateControl('accountOpen','disabled',locked);
   updateControl('wallOpen','disabled',locked||inspecting||phase==='running');
   requestAnimationFrame(laptopLoop);
