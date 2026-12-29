@@ -18,7 +18,7 @@
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
   <link rel="stylesheet" href="wallpaper.css?v=33">
-  <script type="module" src="app.js?v=lab35"></script>
+  <script type="module" src="app.js?v=lab36"></script>
   <script type="module" src="wallpaper.mjs?v=35"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=33">
   <script type="module" src="recorder.js?v=private34"></script>
@@ -26,6 +26,17 @@
   <script defer src="cube-orbit.js?v=turns-1"></script>
   <script type="module" src="replay-gallery.js?v=lab31"></script>
   <style>#wall[data-economy="true"] ~ #laptop #solveStage.solving #clock{text-shadow:0 2px 4px #000b;animation:none}</style>
+  <style>
+  #musicPanel{width:min(440px,94vw);overflow:auto;max-height:90dvh;padding:20px}
+  #musicPanel input,#musicReturn{box-sizing:border-box;width:100%;display:block;margin:6px 0 12px;overflow-wrap:anywhere}
+  #musicPanel a,#musicPanel summary,#musicStatus{color:#83ebba;font:600 13px system-ui}
+  #musicReturn{background:#051329;padding:10px;border-radius:8px;user-select:all;color:#b5e3ff}
+  #musicPanel details{border-top:1px solid #233e59;margin-top:16px}
+  #musicPanel a{padding:5px 0}
+  #musicOpen::before{content:"♫";color:#72e7a7;font-size:16px}
+  @media(max-width:1150px){#laptop #connectBar{gap:5px}#laptop #connectBar button{padding-inline:7px}}
+  </style>
+  <script type="module" src="spotify.mjs?v=1"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
@@ -79,6 +90,7 @@
         <button id="arenaOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l3 1 11 11-4 4L4 8zM13 19l6-6m-2 4 5 5M15 7l4-4 1 4-4 4M4 14l6 6M2 22l7-7"/></svg> Battle</button>
         <button id="devicesOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l13 12-6 4V2l6 4L5 18"/></svg> Devices</button>
         <button id="wallOpen" aria-haspopup="dialog" aria-controls="wallPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>Background</button>
+        <button id="musicOpen" aria-haspopup="dialog" aria-controls="musicPanel">Spotify</button>
       </div>
       <section id="match" hidden>
         <div><strong id="score"></strong><button id="leaveRoom">Leave</button></div>
@@ -387,6 +399,27 @@
  <p id="wallStatus" role="status"></p>
  <small>Private to this browser on this device. No account sync or phone sharing. The timer hides your background in its own recordings.</small>
  <footer><button id="wallReset">Reset to original</button><button id="wallApply" class="accent">Apply</button></footer>
+</dialog>
+<dialog class="lab" id="musicPanel" aria-labelledby="musicTitle">
+ <header><h2 id="musicTitle">Spotify</h2><button data-close aria-label="Close Spotify">×</button></header>
+ <p>Start music in Spotify and return here to solve. Audio stays in Spotify.</p>
+ <label for="musicLink">Playlist, album or track link</label>
+ <input id="musicLink" type="url" placeholder="https://open.spotify.com/playlist/…" autocomplete="off">
+ <div class="actions"><button id="musicSave">Save link</button><button id="musicClear" hidden>Remove</button><a id="musicLaunch" target="_blank" rel="noopener noreferrer">Open Spotify ↗</a></div>
+ <details id="musicSetup">
+  <summary>Connect a Spotify Premium remote</summary>
+  <p>Control your active device from the timer. In the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard ↗</a>, create a Web API app. Save this exact redirect URI in its settings.</p>
+  <code id="musicReturn"></code>
+  <label for="musicClient">Public Client ID only. Never enter a client secret.</label>
+  <input id="musicClient" autocomplete="off" spellcheck="false" maxlength="32">
+  <div class="actions"><button id="musicConnect" class="accent">Connect Spotify</button><button id="musicCancel" hidden>Cancel</button></div>
+  <small>Sign-in lasts until you reload. Only the public ID and saved link stay in this browser.</small>
+ </details>
+ <div id="musicControls" hidden>
+  <div class="actions"><button data-command="previous">Previous</button><button data-command="play">Play</button><button data-command="pause">Pause</button><button data-command="next">Next</button></div>
+  <button id="musicDisconnect" class="remove">Disconnect</button>
+ </div>
+ <p id="musicStatus" role="status"></p>
 </dialog>
 </body>
 </html>
