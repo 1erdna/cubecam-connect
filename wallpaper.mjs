@@ -50,22 +50,14 @@ async function decode(choice){
   return el;
  }catch{release(el);throw Error('Cannot display this file. Try a JPEG, PNG, MP4 or WebM.')}
 }
-// Automatic holds never change the user's saved Motion preference.
-const saver=$('videoSaver'), stage=$('solveStage'), camera=$('cameraFrame'), recorder=$('recordingTarget');
+// Keep native video playback independent of the solve clock and camera.
+const saver=$('videoSaver');
 function holdVideo(){
- const phase=stage.dataset.phase;
- return wall.style.display==='none'||(active.saver!==false&&(
-  recorder.disabled||camera.classList.contains('active')||
-  (phase&&phase!=='idle'&&phase!=='stopped')||stage.classList.contains('solving')
- ));
+ return wall.style.display==='none';
 }
-function refreshVideo(){
+new MutationObserver(()=>{
  if(active.kind==='video')animate(wall,!pause.checked&&!panel.open);
-}
-const holds=new MutationObserver(refreshVideo);
-for(const [node,attributeFilter] of [[stage,['data-phase','class']],[camera,['class']],[recorder,['disabled']],[wall,['style']]]){
- holds.observe(node,{attributes:true,attributeFilter});
-}
+}).observe(wall,{attributeFilter:['style']});
 const speed=$('wallSpeed');
 const videoRate=choice=>[0.25,0.5,0.75,1].includes(choice.rate)?choice.rate:0.5;
 if(speed)speed.onchange=()=>{
@@ -98,6 +90,7 @@ function paint(host,choice,node){
 }
 function show(choice,node){
  active=choice;
+ wall.dataset.economy=String(choice.kind==='video'&&choice.saver!==false);
  paint(wall,choice,node);
  wall.hidden=choice.kind==='original';
  document.body.style.setProperty('--original-dim',choice.kind==='original'?choice.dim/100:0);
