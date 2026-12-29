@@ -18,8 +18,8 @@
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
   <link rel="stylesheet" href="wallpaper.css?v=33">
-  <script type="module" src="app.js?v=lab33"></script>
-  <script type="module" src="wallpaper.mjs?v=33"></script>
+  <script type="module" src="app.js?v=lab34"></script>
+  <script type="module" src="wallpaper.mjs?v=34"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=33">
   <script type="module" src="recorder.js?v=private34"></script>
   <script type="module" src="cube-preview.js?v=lab23"></script>
@@ -378,6 +378,11 @@
  <input type="file" id="wallVideo" accept="video/*" hidden>
  <div class="wallRow"><label for="wallDim">Darken background</label><output id="wallValue" for="wallDim"></output></div>
  <input id="wallDim" type="range" min="0" max="85" step="1" value="35">
+ <div id="videoOptions" hidden>
+ <div class="wallRow"><label for="wallSpeed">Playback speed</label>
+ <select id="wallSpeed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option></select></div>
+ <div class="wallRow"><label><input type="checkbox" id="videoSaver" checked> Performance mode</label></div>
+ <small>Pause video during inspection, solves, webcam tracking and recording. Resume automatically afterward.</small></div>
  <p id="wallStatus" role="status"></p>
  <small>Private to this browser on this device. No account sync or phone sharing. The timer hides your background in its own recordings.</small>
  <footer><button id="wallReset">Reset to original</button><button id="wallApply" class="accent">Apply</button></footer>
