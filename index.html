@@ -18,7 +18,7 @@
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
   <link rel="stylesheet" href="wallpaper.css?v=33">
-  <script type="module" src="app.js?v=lab37-audio"></script>
+  <script type="module" src="app.js?v=lab37-audio2"></script>
   <script type="module" src="wallpaper.mjs?v=35"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=33">
   <script type="module" src="recorder.js?v=private34"></script>
@@ -27,6 +27,12 @@
   <script type="module" src="replay-gallery.js?v=lab31"></script>
   <style>#wall[data-economy="true"] ~ #laptop #solveStage.solving #clock{text-shadow:0 2px 4px #000b;animation:none}</style>
   <style>
+  #cueControls{display:flex;align-items:center;gap:9px;margin:12px auto 0;width:min(94%,330px);font:600 12px system-ui;color:#d3eaff;background:#041020d9;padding:3px 10px;border-radius:12px;box-sizing:border-box}
+  #solveStage.solving #cueControls{display:none}
+  #cueControls output{min-width:4ch;font-variant-numeric:tabular-nums;color:#84dcff}
+  #laptop #cueVolume{flex:1;width:0;min-width:40px;height:32px;accent-color:#60cdff;cursor:pointer;padding:0;margin:0;touch-action:pan-y}
+  #laptop #cueTest{background:transparent;color:#94deff;font:600 12px system-ui;min-height:32px;padding:3px;border:none}
+  #laptop #cueTest:disabled{opacity:.55}
   #countdown{background:none;border:0;text-align:center;color:#fff;overflow:visible;padding:0}
   #countdown::backdrop{background:#020611b8}
   #countNumber{display:block;font:800 min(45vw,39vh)/1 system-ui;color:#ff454e;text-shadow:0 3px 10px #160205}
@@ -111,6 +117,12 @@
         <div id="help">Press Space to start.</div>
         <div class="padIndicators"><span id="leftStatus"></span><span id="rightStatus"></span></div>
         <div class="timerActions"><button id="manualStopStart">Start</button><button id="resetTimer">Reset</button><button id="inspection" aria-pressed="false" title="15-second inspection with spoken alerts at 8 and 12 seconds">15s inspection</button></div>
+        <div id="cueControls">
+          <label for="cueVolume">Beep volume</label>
+          <input id="cueVolume" type="range" min="0" max="100" value="50">
+          <output id="cueLevel" for="cueVolume">50%</output>
+          <button id="cueTest" type="button" aria-label="Test countdown beep">Test</button>
+        </div>
       </section>
       <section class="workspaceTools" aria-label="Additional session tools">
 
