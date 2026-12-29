@@ -13,7 +13,7 @@ const player = rec('recordingPlayback');
 const downloadLink = rec('recordingDownload');
 const sizeText = rec('recordingSize');
 const studioCanvas = rec('studioRecordingCanvas');
-const studio = studioCanvas.getContext('2d', { alpha: false });
+let studio=null;
 
 let stream = null;
 let mediaRecorder = null;
@@ -144,9 +144,13 @@ function padPill(x,y,w,left) {
 }
 
 function drawStudio() {
-  if(!studio)return;
+  if(!studio){
+    studioCanvas.width=1280;studioCanvas.height=720;
+    studio=studioCanvas.getContext('2d',{alpha:false});
+    if(!studio)return;
+  }
   const w=studioCanvas.width,h=studioCanvas.height;
-  studio.fillStyle=c.background;studio.fillRect(0,0,w,h);
+
   // Flat studio backdrop: intentionally no glassmorphism or background gradients.
   studio.fillStyle='#05070b';studio.fillRect(0,0,w,h);
   studio.fillStyle=c.blue;studio.fillRect(48,82,1184,2);
@@ -248,6 +252,7 @@ function clearPreviousClip(){
 function resetButtons(){
   pending=false;stopButton.disabled=true;startButton.disabled=false;target.disabled=false;
   stopClock();stopDrawing();
+  refreshPreview();
 }
 function preferredMime(){
   const types=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm','video/mp4'];
@@ -395,18 +400,26 @@ startButton.addEventListener('click',startRecording);
 stopButton.addEventListener('click',stopRecording);
 target.addEventListener('change',updateTarget);
 
-// Lightweight preview while idle; full-rate canvas redraw only while recording.
-if(studio){
+// Only a visible preview or active recording needs a full-size canvas.
+const disclosure=rec('recorderDisclosure');
+let previewInterval=null;
+function refreshPreview(){
+  clearInterval(previewInterval);
+  previewInterval=null;
+  if(pending||mediaRecorder)return;
+  if(!disclosure.open||document.hidden||rec('laptop').classList.contains('inSolve')){
+    if(studio){studioCanvas.width=0;studioCanvas.height=0;studio=null}
+    return;
+  }
   drawStudio();
-  // Don't repaint the video preview in the background while its section is collapsed.
-  const disclosure=rec('recorderDisclosure');
-  disclosure?.addEventListener('toggle',()=>{
-    if(disclosure.open && !document.hidden)drawStudio();
-  });
-  setInterval(()=>{
-    if(!pending && (!mediaRecorder || mediaRecorder.state!=='recording') && !document.hidden && (!disclosure || disclosure.open))drawStudio();
+  previewInterval=setInterval(()=>{
+    if(!pending&&!mediaRecorder)drawStudio();
   },450);
 }
+disclosure.addEventListener('toggle',refreshPreview);
+document.addEventListener('visibilitychange',refreshPreview);
+new MutationObserver(refreshPreview).observe(rec('laptop'),{attributeFilter:['class']});
+refreshPreview();
 if(!window.isSecureContext || typeof MediaRecorder==='undefined'){
   startButton.disabled=true;
   message.textContent='Recording requires HTTPS and a browser with MediaRecorder support.';

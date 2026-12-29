@@ -1,4 +1,4 @@
-# 1erdna Lab v3.9
+# 1erdna Lab v3.10
 
 [Open 1erdna Lab](https://1erdna.github.io/cubecam-connect/) for speedcubing practice with 2×2 through 5×5, Mirror Cube and Pyraminx. Each puzzle has its own solve history and averages.
 
@@ -12,7 +12,7 @@ Choose **Background** next to Devices. Preview a live wallpaper, choose a JPEG, 
 
 Video backgrounds start at half speed. Use **Playback speed** to preview 0.25×, 0.5×, 0.75× or 1×, then apply to save locally. Choose 1× for an already slowed clip.
 
-**Performance mode** is on by default for video backgrounds. The video keeps its selected speed through inspection, webcam tracking and solves. The running clock refreshes at up to about 30 fps with a lighter shadow. Timing and input sampling are unchanged. Turn off Performance mode for full-rate clock updates. Tab capture still hides and pauses the background. For smoother idle playback on slower laptops, try a short 720p clip at 24 or 30 fps.
+**Performance mode** is on by default for video backgrounds. The video keeps its selected speed through inspection, webcam tracking and solves. The running clock refreshes at up to about 20 fps without the large shadow. Timing and input sampling are unchanged. Turn off Performance mode for full-rate clock updates. Tab capture still hides and pauses the background. For smoother idle playback on slower laptops, try a short 720p clip at 24 or 30 fps.
 
 The browser stores one background locally in IndexedDB. Media stays on this device and is independent of account sync. Choosing another background replaces the stored copy. Your original file is unchanged. The timer never sends the background to paired phones. Studio recordings omit it. When recording this timer tab, the app hides the wallpaper and disables the picker until capture ends. Other tabs, external screen sharing and screenshots can still show visible backgrounds. Anyone using this browser profile can see the saved background.
 

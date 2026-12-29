@@ -97,6 +97,16 @@ function show(choice,node){
  pause.checked=!choice.motion;
  animate(wall,choice.motion);
 }
+// Move the current video into the preview instead of decoding a second copy.
+// Restore the original rate on cancel or before previewing another choice.
+let borrowed=null;
+function returnVideo(){
+ if(!borrowed)return;
+ borrowed.pause();
+ borrowed.playbackRate=videoRate(active);
+ wall.append(borrowed);
+ borrowed=null;
+}
 function preview(choice,node){
  draft=choice;paint(sample,draft,node);
  dim.value=choice.dim;$('wallValue').textContent=choice.dim+'%';
@@ -119,17 +129,24 @@ async function choose(choice){
  try{
   const node=await decode(choice);
   if(id!==request){release(node);return}
+  returnVideo();
   preview(choice,node);
  }catch(e){if(id===request)status.textContent=e.message}
  finally{if(id===request)$('wallApply').disabled=!draft}
 }
 $('wallOpen').onclick=()=>{
  panel.showModal();animate(wall,false);
- choose({...active,motion:!pause.checked});
+ const choice={...active,motion:!pause.checked};
+ const video=wall.querySelector('video');
+ if(!video){choose(choice);return}
+ ++request;
+ borrowed=video;
+ preview(choice,video);
+ $('wallApply').disabled=false;
 };
 $('wallClose').onclick=()=>panel.close();
 panel.onclose=()=>{
- ++request;release(sample.firstElementChild);draft=null;
+ ++request;returnVideo();release(sample.firstElementChild);draft=null;
  animate(wall,!pause.checked);$('wallOpen').blur();
 };
 for(const b of themes)b.onclick=()=>{
@@ -158,8 +175,9 @@ $('wallApply').onclick=async()=>{
  if(!draft)return;
  const choice={...draft};
  if(saver&&choice.kind==='video')choice.saver=saver.checked;
+ borrowed=null;
  show(choice,sample.firstElementChild);
- panel.close();
+ panel.close();$('wallOpen').blur();
  try{await storage(choice)}
  catch{
   $('wallNotice').hidden=false;

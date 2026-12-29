@@ -18,14 +18,14 @@
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
   <link rel="stylesheet" href="wallpaper.css?v=33">
-  <script type="module" src="app.js?v=lab39"></script>
-  <script type="module" src="wallpaper.mjs?v=35"></script>
+  <script type="module" src="app.js?v=lab310"></script>
+  <script type="module" src="wallpaper.mjs?v=310"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=33">
-  <script type="module" src="recorder.js?v=private34"></script>
+  <script type="module" src="recorder.js?v=310"></script>
   <script type="module" src="cube-preview.js?v=lab23"></script>
   <script defer src="cube-orbit.js?v=turns-1"></script>
   <script type="module" src="replay-gallery.js?v=lab31"></script>
-  <style>#wall[data-economy="true"] ~ #laptop #solveStage.solving #clock{text-shadow:0 2px 4px #000b;animation:none}</style>
+  <style>#wall[data-economy="true"] ~ #laptop #solveStage.solving #clock{text-shadow:none;animation:none}</style>
   <style>
   #cueControls{display:flex;align-items:center;gap:9px;margin:12px auto 0;width:min(94%,330px);font:600 12px system-ui;color:#d3eaff;background:#041020d9;padding:3px 10px;border-radius:12px;box-sizing:border-box}
   #solveStage.solving #cueControls{display:none}
@@ -130,7 +130,7 @@
               </div>
               <div class="recorderLivePreview">
                 <div class="row split wrap recorderResultHeader"><span>Preview</span></div>
-                <canvas id="studioRecordingCanvas" width="1280" height="720" role="img" aria-label="Preview of the 1erdna Lab recording layout showing timer, scramble, camera and statistics"></canvas>
+                <canvas id="studioRecordingCanvas" width="0" height="0" role="img" aria-label="Preview of the 1erdna Lab recording layout showing timer, scramble, camera and statistics"></canvas>
               </div>
               <div class="recorderControls">
                 <button type="button" class="primary recorderStart" id="startScreenRecording"><span aria-hidden="true">●</span> Record</button>
@@ -403,7 +403,7 @@
  <div class="wallRow"><label for="wallSpeed">Playback speed</label>
  <select id="wallSpeed"><option value="0.25">0.25×</option><option value="0.5" selected>0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option></select></div>
  <div class="wallRow"><label><input type="checkbox" id="videoSaver" checked> Performance mode</label></div>
- <small>Keep video playing and reduce clock redraws during solves. Saved times keep full precision.</small></div>
+ <small>Keep video playing and refresh the clock up to 20 times per second. Saved times keep full precision.</small></div>
  <p id="wallStatus" role="status"></p>
  <small>Private to this browser on this device. No account sync or phone sharing. The timer hides your background in its own recordings.</small>
  <footer><button id="wallReset">Reset to original</button><button id="wallApply" class="accent">Apply</button></footer>

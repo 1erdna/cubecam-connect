@@ -222,11 +222,36 @@ function updateControl(id,key,value){
   if(node[key]!==value)node[key]=value;
 }
 let lastClockPaint=null;
+const compactInput=matchMedia('(pointer: coarse), (max-width: 660px)');
+function paintClock(now,phase,inspecting){
+  // Limit only the running display. Input, elapsed time and final results stay full rate.
+  const economical=phase==='running'&&$('wall').dataset.economy==='true';
+  if(!economical||lastClockPaint===null||now-lastClockPaint>=49){
+    lastClockPaint=economical?now:null;
+    const time=inspecting?inspectionDisplay(now):display(engine.elapsed(now));
+    const clock=$('clock');
+    if(clock.textContent!==time){
+      if(clock.firstChild?.nodeType===3)clock.firstChild.data=time;
+      else clock.textContent=time;
+    }
+    const clockClass='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
+    if(clock.className!==clockClass)clock.className=clockClass;
+  }
+}
 function laptopLoop(now) {
   if(cameraSource==='phone') checkLink(now);
   if(cameraSource==='local' && lastDetectionAt && performance.now()-lastDetectionAt>400)clearTracking();
   arena?.tick();
   const locked=arena?.active()||false,blocked=arena?.blocked()||false;
+  // After the first solve frame, keyboard solves only need a clock. Keep
+  // the regular path for pad timing, devices, battles and state changes.
+  if(focused && engine.manual && engine.phase==='running' && stage.dataset.phase==='running'
+      && cameraSource==='key' && !locked && !blocked && !devices?.connected()
+      && $('wall').dataset.economy==='true'){
+    if(greenUntil && now>=greenUntil){greenUntil=0;stage.classList.remove('greenStart')}
+    paintClock(now,'running',false);
+    requestAnimationFrame(laptopLoop);return;
+  }
   const unavailable=engine.phase==='running'||engine.inspectAt!==null;
   for(const id of ['nextScramble','event'])updateControl(id,'disabled',unavailable||locked);
   const connected=devices?.connected();
@@ -271,7 +296,7 @@ function laptopLoop(now) {
     $('holdFill').style?.setProperty('--progress',Math.min(1,Math.max(0,(now-engine.holdAt)/duration)));
   }
   const phrases={idle:['HANDS DOWN','Place both hands in the zones.'],arming:['HOLD','Keep both hands still.'],ready:['READY','Lift hands to start.'],running:['SOLVING','Rest both hands to stop.'],stopped:['SAVED','Ready for the next solve.']};
-  if(cameraSource==='key')phrases.idle=['Ready',matchMedia('(pointer: coarse), (max-width: 660px)').matches?'Tap Start to begin':'Space · 3–2–1 start'];
+  if(cameraSource==='key')phrases.idle=['Ready',compactInput.matches?'Tap Start to begin':'Space · 3–2–1 start'];
   if(cameraSource==='phone'){
     phrases.idle=['PHONE PADS',connection?.open?'Place a hand on each pad.':'Pair your phone or press Space to start.'];
     phrases.running[1]=engine.manual||!connection?.open?'Press Space to stop.':'Touch both pads to stop.';
@@ -305,16 +330,7 @@ function laptopLoop(now) {
   for(const id of ['sessions','session','analytics','clearHistory','undoEdit','history','trainOpen','padPro','replayDisclosure']){
     if($(id).inert!==inspecting)$(id).inert=inspecting;
   }
-  // Limit only the running display. Input, elapsed time and final results stay full rate.
-  const economical=phase==='running'&&$('wall').dataset.economy==='true';
-  if(!economical||lastClockPaint===null||now-lastClockPaint>=32){
-    lastClockPaint=economical?now:null;
-    const time=inspecting?inspectionDisplay(now):display(engine.elapsed(now));
-    const clock=$('clock');
-    if(clock.textContent!==time)clock.textContent=time;
-    const clockClass='clock'+(time.length>=8?' longTime':time.length===7?' minuteTime':'')+(phase==='ready'?' ready':phase==='arming'?' arming':phase==='running'?' running':'');
-    if(clock.className!==clockClass)clock.className=clockClass;
-  }
+  paintClock(now,phase,inspecting);
   updateControl('hostButton','disabled',phase==='running');
   for(const id of ['wallOpen','accountOpen','devicesOpen','arenaOpen','deviceStrip'])updateControl(id,'inert',inspecting||phase==='running');
   updateControl('accountOpen','disabled',locked);
