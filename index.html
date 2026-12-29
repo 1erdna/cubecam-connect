@@ -18,7 +18,7 @@
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
   <link rel="stylesheet" href="wallpaper.css?v=33">
-  <script type="module" src="app.js?v=lab36"></script>
+  <script type="module" src="app.js?v=lab37"></script>
   <script type="module" src="wallpaper.mjs?v=35"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=33">
   <script type="module" src="recorder.js?v=private34"></script>
@@ -27,6 +27,12 @@
   <script type="module" src="replay-gallery.js?v=lab31"></script>
   <style>#wall[data-economy="true"] ~ #laptop #solveStage.solving #clock{text-shadow:0 2px 4px #000b;animation:none}</style>
   <style>
+  #countdown{background:none;border:0;text-align:center;color:#fff;overflow:visible;padding:0}
+  #countdown::backdrop{background:#020611b8}
+  #countNumber{display:block;font:800 min(45vw,39vh)/1 system-ui;color:#ff454e;text-shadow:0 3px 10px #160205}
+  #countdown small{font:600 14px system-ui;color:#e5eefa}
+  #laptop #solveStage.solving.greenStart #clock{color:#53ff9b!important;animation:none!important;transition:none}
+  #solveStage.greenStart.solving::before{content:"GO";position:absolute;top:20%;font:800 24px system-ui;letter-spacing:.18em;color:#53ff9b}
   #musicPanel{width:min(440px,94vw);overflow:auto;max-height:90dvh;padding:20px}
   #musicPanel input,#musicReturn{box-sizing:border-box;width:100%;display:block;margin:6px 0 12px;overflow-wrap:anywhere}
   #musicPanel a,#musicPanel summary,#musicStatus{color:#83ebba;font:600 13px system-ui}
@@ -36,7 +42,7 @@
   #musicOpen::before{content:"♫";color:#72e7a7;font-size:16px}
   @media(max-width:1150px){#laptop #connectBar{gap:5px}#laptop #connectBar button{padding-inline:7px}}
   </style>
-  <script type="module" src="spotify.mjs?v=1"></script>
+  <script type="module" src="spotify.mjs?v=2"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
@@ -400,6 +406,7 @@
  <small>Private to this browser on this device. No account sync or phone sharing. The timer hides your background in its own recordings.</small>
  <footer><button id="wallReset">Reset to original</button><button id="wallApply" class="accent">Apply</button></footer>
 </dialog>
+<dialog id="countdown" aria-label="Get ready"><strong id="countNumber" aria-live="assertive">3</strong><small>Space or Esc to cancel</small></dialog>
 <dialog class="lab" id="musicPanel" aria-labelledby="musicTitle">
  <header><h2 id="musicTitle">Spotify</h2><button data-close aria-label="Close Spotify">×</button></header>
  <p>Start music in Spotify and return here to solve. Audio stays in Spotify.</p>
@@ -413,7 +420,7 @@
   <label for="musicClient">Public Client ID only. Never enter a client secret.</label>
   <input id="musicClient" autocomplete="off" spellcheck="false" maxlength="32">
   <div class="actions"><button id="musicConnect" class="accent">Connect Spotify</button><button id="musicCancel" hidden>Cancel</button></div>
-  <small>Sign-in lasts until you reload. Only the public ID and saved link stay in this browser.</small>
+  <small>Auto-reconnect saves Spotify access in this browser. Use Disconnect on shared devices.</small>
  </details>
  <div id="musicControls" hidden>
   <div class="actions"><button data-command="previous">Previous</button><button data-command="play">Play</button><button data-command="pause">Pause</button><button data-command="next">Next</button></div>
