@@ -129,6 +129,27 @@ $('event').addEventListener('change',()=>$('event').blur());
 // until the first green frame, so cancelling cannot save a spurious result.
 const countdown=$('countdown');
 let deadline=null,greenUntil=0;
+let cueAudio;
+// Trigger cues from the visible transitions so a cancelled count has no queued GO.
+function countdownBeep(go=false){
+  try{
+    if(!cueAudio||cueAudio.state==='closed'){
+      cueAudio=new AudioContext({latencyHint:'interactive'});
+    }
+    if(cueAudio.state==='suspended')cueAudio.resume().catch(()=>{});
+    const tone=cueAudio.createOscillator(),volume=cueAudio.createGain();
+    const start=cueAudio.currentTime,end=start+(go?0.24:0.095);
+    tone.frequency.value=go?1200:600;
+    volume.gain.setValueAtTime(0,start);
+    volume.gain.linearRampToValueAtTime(0.15,start+0.006);
+    volume.gain.setValueAtTime(0.15,end-0.025);
+    volume.gain.linearRampToValueAtTime(0,end);
+    tone.connect(volume).connect(cueAudio.destination);
+    tone.onended=()=>{tone.disconnect();volume.disconnect()};
+    tone.start(start);
+    tone.stop(end);
+  }catch{ /* Timing remains available when browser audio is disabled. */ }
+}
 function cancelCountdown(){
   if(deadline===null)return;
   deadline=null;
@@ -142,6 +163,7 @@ function startCountdown(){
   if(arena?.blocked()||devices?.connected())return;
   $('countNumber').textContent='3';
   countdown.showModal();
+  countdownBeep();
   deadline=performance.now()+3000;
 }
 document.addEventListener('keydown',e=>{
@@ -189,12 +211,19 @@ function laptopLoop(now) {
   if(deadline!==null){
     if(document.hidden||blocked||connected||lab.busy()||engine.phase==='running')cancelCountdown();
     else if(now<deadline){
-      updateControl('countNumber','textContent',String(Math.min(3,Math.ceil((deadline-now)/1000))));
+      const digit=String(Math.min(3,Math.ceil((deadline-now)/1000)));
+      if($('countNumber').textContent!==digit){
+        $('countNumber').textContent=digit;
+        countdownBeep();
+      }
       requestAnimationFrame(laptopLoop);return;
     }else{
       cancelCountdown();
       manual();
-      if(engine.phase==='running')greenUntil=performance.now()+750;
+      if(engine.phase==='running'){
+        greenUntil=performance.now()+750;
+        countdownBeep(true);
+      }
     }
   }
   if(engine.phase!=='running')greenUntil=0;
