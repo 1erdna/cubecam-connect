@@ -218,9 +218,22 @@ function stopClock(){
   if(clockFrame!==null)cancelAnimationFrame(clockFrame);
   clockFrame=null;
 }
+// Keep the wallpaper and picker out of this timer tab's display capture.
+// A late IndexedDB restore can change wall.hidden while the picker is open.
+function shieldWallpaper(on){
+  const wall=rec('wall'), button=rec('wallOpen');
+  if(on){
+    rec('wallPanel')?.close();
+    wall?.style.setProperty('display','none','important');
+  }else{
+    wall?.style.removeProperty('display');
+  }
+  if(button)button.style.visibility=on?'hidden':'';
+}
 function releaseCapture(){
   if(stream)for(const t of stream.getTracks())t.stop();
   stream=null;
+  if(streamMode==='screen')shieldWallpaper(false);
 }
 function clearPreviousClip(){
   player.pause();
@@ -282,6 +295,7 @@ async function startRecording(){
       stream=studioCanvas.captureStream(25);
     }else{
       // Only used when the user explicitly selects the browser-sharing fallback.
+      shieldWallpaper(true);
       stream=await navigator.mediaDevices.getDisplayMedia({
         video:{frameRate:{ideal:25,max:30}},
         audio:false,
@@ -374,7 +388,7 @@ function updateTarget(){
     :'<span aria-hidden="true">●</span> Record tab';
   message.textContent=website
     ?'Ready to record.'
-    :'Choose the browser tab to record.';
+    :'Choose this timer tab. Its background will be hidden.';
 }
 
 startButton.addEventListener('click',startRecording);
