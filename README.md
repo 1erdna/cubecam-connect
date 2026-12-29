@@ -1,10 +1,16 @@
-# 1erdna Lab v3.7
+# 1erdna Lab v3.8
 
 [Open 1erdna Lab](https://1erdna.github.io/cubecam-connect/) for speedcubing practice with 2×2 through 5×5, Mirror Cube and Pyraminx. Each puzzle has its own solve history and averages.
 
 Follow the highlighted moves at 0.25× to 2× speed. **Rw** turns the two right layers together. Lowercase Pyraminx moves turn only the tips. Mirror Cube uses 3×3 notation.
 
 Press **Space** for a red 3–2–1 countdown. Timing begins on green. Press Space or Escape during the countdown to cancel. The Start button, inspection mode and external inputs retain their existing timing. During a solve the dashboard fades away, leaving the clock centered in the current tab. Press **Space** or tap the clock to stop.
+
+## Local music
+
+Choose **Local music → Add songs** to save copies of audio files in this browser. Create or switch playlists, select a song and use the playback controls. Close the panel to solve while music continues. The selected track, playlist, shuffle and volume return on reload. Press Play to resume from the start of the selected song.
+
+Songs and playlist names stay in this browser profile, outside account sync, exports and phone pairing. Anyone using the same profile can access them. Deleting a playlist removes only its browser copies. Clearing site data or browser storage eviction can remove these copies. Keep the original files.
 
 ## Spotify
 
