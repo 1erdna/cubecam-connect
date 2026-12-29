@@ -130,8 +130,31 @@ $('event').addEventListener('change',()=>$('event').blur());
 const countdown=$('countdown');
 let deadline=null,greenUntil=0;
 let cueAudio;
+const cueSlider=$('cueVolume'),cueKey='1erdna.countdown.volume';
+let cueLevel=50;
+function setCueLevel(value){
+  cueLevel=value;
+  cueSlider.value=String(value);
+  $('cueLevel').textContent=value+'%';
+  cueSlider.setAttribute('aria-valuetext',value?value+' percent':'Muted');
+  $('cueTest').disabled=value===0;
+}
+try{
+  const saved=localStorage.getItem(cueKey);
+  if(saved!==null&&/^([0-9]{1,2}|100)$/.test(saved))cueLevel=Number(saved);
+}catch{}
+setCueLevel(cueLevel);
+cueSlider.addEventListener('input',()=>{
+  setCueLevel(Number(cueSlider.value));
+  try{localStorage.setItem(cueKey,String(cueLevel))}catch{}
+});
+$('cueTest').addEventListener('click',()=>countdownBeep());
+
 // Trigger cues from the visible transitions so a cancelled count has no queued GO.
 function countdownBeep(go=false){
+  if(!cueLevel)return;
+  // Preserve the original gain at 50% and allow extra headroom over music.
+  const peak=0.6*(cueLevel/100)**2;
   try{
     if(!cueAudio||cueAudio.state==='closed'){
       cueAudio=new AudioContext({latencyHint:'interactive'});
@@ -141,8 +164,8 @@ function countdownBeep(go=false){
     const start=cueAudio.currentTime,end=start+(go?0.24:0.095);
     tone.frequency.value=go?1200:600;
     volume.gain.setValueAtTime(0,start);
-    volume.gain.linearRampToValueAtTime(0.15,start+0.006);
-    volume.gain.setValueAtTime(0.15,end-0.025);
+    volume.gain.linearRampToValueAtTime(peak,start+0.006);
+    volume.gain.setValueAtTime(peak,end-0.025);
     volume.gain.linearRampToValueAtTime(0,end);
     tone.connect(volume).connect(cueAudio.destination);
     tone.onended=()=>{tone.disconnect();volume.disconnect()};
@@ -173,7 +196,7 @@ document.addEventListener('keydown',e=>{
     if(!e.repeat)cancelCountdown();
     return;
   }
-  if(!focused&&['INPUT','TEXTAREA','SELECT','SUMMARY','BUTTON'].includes(document.activeElement?.tagName))return;
+  if(!focused&&document.activeElement!==cueSlider&&['INPUT','TEXTAREA','SELECT','SUMMARY','BUTTON'].includes(document.activeElement?.tagName))return;
   e.preventDefault();
   if(e.repeat)return;
   if(engine.phase==='running'||engine.inspectionEnabled)manual();
