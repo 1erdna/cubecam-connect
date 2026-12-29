@@ -12,6 +12,12 @@ Choose **Local music → Add songs** to save copies of audio files in this brows
 
 Songs and playlist names stay in this browser profile, outside account sync, exports and phone pairing. Anyone using the same profile can access them. Deleting a playlist removes only its browser copies. Clearing site data or browser storage eviction can remove these copies. Keep the original files.
 
+### Match a Spotify playlist
+
+In **Local music → Import Spotify playlist**, paste a full playlist URL or use the saved Spotify link. Choose **Allow playlist access** if needed, approve Spotify’s read permissions and select **Import playlist**. Spotify may restrict certain playlists or accounts. **Import CSV** accepts a local track list with Title and Artist columns without Spotify sign-in.
+
+**Add folder** reads audio from the selected folder and its subfolders. When an imported list is selected, audio is added to Practice. Matching searches all local playlists by filename, parent folder and supported MP3 tags. Use filenames like `01 Artist - Title.mp3`. Ambiguous matches may remain missing. Select **Missing only** to review unmatched entries. Playback skips them and follows the imported order with shuffle off. Imported lists are snapshots. Deleting a snapshot keeps the local audio. No Spotify audio is downloaded.
+
 ## Spotify
 
 Open **Spotify** beside Background. Paste a full link from Spotify’s Share menu, save it and open it in Spotify. Music continues independently while you solve.
