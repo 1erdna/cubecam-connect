@@ -18,7 +18,7 @@
   <script defer src="zone-drag.js?v=studio-20261014-v1"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
   <link rel="stylesheet" href="wallpaper.css?v=33">
-  <script type="module" src="app.js?v=lab37-audio2"></script>
+  <script type="module" src="app.js?v=lab38"></script>
   <script type="module" src="wallpaper.mjs?v=35"></script>
   <link rel="modulepreload" href="hand-rest-detector.mjs?v=33">
   <script type="module" src="recorder.js?v=private34"></script>
@@ -39,6 +39,25 @@
   #countdown small{font:600 14px system-ui;color:#e5eefa}
   #laptop #solveStage.solving.greenStart #clock{color:#53ff9b!important;animation:none!important;transition:none}
   #solveStage.greenStart.solving::before{content:"GO";position:absolute;top:20%;font:800 24px system-ui;letter-spacing:.18em;color:#53ff9b}
+  #localPanel{width:min(480px,95vw);max-height:92dvh;overflow:auto;padding:clamp(12px,4vw,22px)}
+  #localPanel header{margin-bottom:4px}
+  #localList,#localName{min-width:0;flex:1}
+  #localDeck{background:#07192b;border:1px solid #224568;border-radius:14px;padding:14px}
+  #localDeck small{color:#83d9ff}
+  #localNow{display:block;overflow-wrap:anywhere;margin:5px 0;font-size:17px}
+  #localDeck button{flex:1;padding:6px;font-size:12px}
+  #localPanel button:disabled{opacity:.48;cursor:default}
+  #localDeck label{display:flex;align-items:center;gap:10px}
+  #localVolume{min-width:0;flex:1;accent-color:#64d4ff;margin:0;padding:0}
+  #localPercent{min-width:4ch}
+  #localTracks{padding:0;margin:0;max-height:28dvh;overflow:auto}
+  #localTracks li{display:flex;gap:5px;margin:4px 0}
+  #localTracks button:first-child{display:block;flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #localTracks [aria-current=true],#laptop #connectBar #localOpen.playing{color:#87deff;border-color:#389fe3;background:#092843}
+  #localStatus:empty{display:none}
+  #localPanel .actions{justify-content:space-between}
+  #laptop #connectBar{gap:6px}
+  #laptop #connectBar button{padding-inline:8px}
   #musicPanel{width:min(440px,94vw);overflow:auto;max-height:90dvh;padding:20px}
   #musicPanel input,#musicReturn{box-sizing:border-box;width:100%;display:block;margin:6px 0 12px;overflow-wrap:anywhere}
   #musicPanel a,#musicPanel summary,#musicStatus{color:#83ebba;font:600 13px system-ui}
@@ -49,6 +68,7 @@
   @media(max-width:1150px){#laptop #connectBar{gap:5px}#laptop #connectBar button{padding-inline:7px}}
   </style>
   <script type="module" src="spotify.mjs?v=2"></script>
+  <script type="module" src="local-player.mjs?v=1"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
@@ -102,6 +122,7 @@
         <button id="arenaOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l3 1 11 11-4 4L4 8zM13 19l6-6m-2 4 5 5M15 7l4-4 1 4-4 4M4 14l6 6M2 22l7-7"/></svg> Battle</button>
         <button id="devicesOpen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l13 12-6 4V2l6 4L5 18"/></svg> Devices</button>
         <button id="wallOpen" aria-haspopup="dialog" aria-controls="wallPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m4 18 5-5 3 3 4-5 5 6"/></svg>Background</button>
+        <button id="localOpen" aria-haspopup="dialog" aria-controls="localPanel">Local music</button>
         <button id="musicOpen" aria-haspopup="dialog" aria-controls="musicPanel">Spotify</button>
       </div>
       <section id="match" hidden>
@@ -419,6 +440,34 @@
  <footer><button id="wallReset">Reset to original</button><button id="wallApply" class="accent">Apply</button></footer>
 </dialog>
 <dialog id="countdown" aria-label="Get ready"><strong id="countNumber" aria-live="assertive">3</strong><small>Space or Esc to cancel</small></dialog>
+<dialog class="lab" id="localPanel" aria-labelledby="localTitle">
+ <header><h2 id="localTitle">Local music</h2><button data-close aria-label="Close local music">×</button></header>
+ <small>Only in this browser profile. Clearing site data removes saved copies.</small>
+ <div class="actions">
+  <select id="localList" aria-label="Playlist"></select>
+  <button id="localNew">New playlist</button>
+ </div>
+ <form id="localForm" class="actions" hidden>
+  <input id="localName" aria-label="Playlist name" placeholder="Playlist name" required maxlength="60" autocomplete="off">
+  <button class="accent">Create</button><button type="button" id="localCancel">Cancel</button>
+ </form>
+ <div id="localDeck">
+  <small id="localCount">No tracks</small>
+  <strong id="localNow">Add songs to get started</strong>
+  <div class="actions">
+   <button id="localPrev">Previous</button><button id="localPlay" class="accent">Play</button>
+   <button id="localNext">Next</button><button id="localShuffle" aria-pressed="false">Shuffle</button>
+  </div>
+  <label for="localVolume">Volume <input type="range" id="localVolume" min="0" max="100" value="60"><output id="localPercent" for="localVolume">60%</output></label>
+ </div>
+ <div class="actions">
+  <button id="localAdd" class="accent">+ Add songs</button>
+  <input type="file" hidden multiple id="localFiles" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.opus">
+  <button class="remove" id="localDelete">Delete playlist</button>
+ </div>
+ <p role="status" id="localStatus"></p>
+ <ol id="localTracks" aria-label="Tracks"></ol>
+</dialog>
 <dialog class="lab" id="musicPanel" aria-labelledby="musicTitle">
  <header><h2 id="musicTitle">Spotify</h2><button data-close aria-label="Close Spotify">×</button></header>
  <p>Start music in Spotify and return here to solve. Audio stays in Spotify.</p>
