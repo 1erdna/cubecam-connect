@@ -54,6 +54,13 @@
   #localTracks li{display:flex;gap:5px;margin:4px 0}
   #localTracks button:first-child{display:block;flex:1;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #localTracks [aria-current=true],#laptop #connectBar #localOpen.playing{color:#87deff;border-color:#389fe3;background:#092843}
+  #localImport{padding:0 10px;background:#0c2037;border-radius:10px;margin-top:10px}
+  #localImport summary,#localSource{color:#89ebbe;font-weight:600}
+  #localURL{width:100%;margin:6px 0}
+  #localPanel #localMissing{padding:0;min-height:auto;accent-color:#75dfff}
+  #localReport{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:10px 0}
+  #localTracks li.missing button:first-child{color:#ffd490;opacity:1}
+  #localTracks a{align-self:center;color:#89ebbe;padding:5px;font-size:12px}
   #localStatus:empty{display:none}
   #localPanel .actions{justify-content:space-between}
   #laptop #connectBar{gap:6px}
@@ -67,8 +74,8 @@
   #musicOpen::before{content:"♫";color:#72e7a7;font-size:16px}
   @media(max-width:1150px){#laptop #connectBar{gap:5px}#laptop #connectBar button{padding-inline:7px}}
   </style>
-  <script type="module" src="spotify.mjs?v=2"></script>
-  <script type="module" src="local-player.mjs?v=1"></script>
+  <script type="module" src="spotify.mjs?v=3"></script>
+  <script type="module" src="local-player.mjs?v=2"></script>
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
@@ -451,6 +458,19 @@
   <input id="localName" aria-label="Playlist name" placeholder="Playlist name" required maxlength="60" autocomplete="off">
   <button class="accent">Create</button><button type="button" id="localCancel">Cancel</button>
  </form>
+ <details id="localImport">
+  <summary>Import Spotify playlist</summary>
+  <small>Imports titles and artists only. Match songs using audio files on this laptop.</small>
+  <input id="localURL" type="url" aria-label="Spotify playlist URL" placeholder="https://open.spotify.com/playlist/…">
+  <div class="actions"><button id="localFetch" class="accent">Import playlist</button><button id="localAllow">Allow playlist access</button></div>
+  <small>For private playlists, allow read access once, then click Import playlist. No access to the link? Choose a CSV with Title and Artist columns.</small>
+  <div class="actions"><button id="localCSV">Import CSV</button><input type="file" id="localSheet" hidden accept=".csv,text/csv"></div>
+ </details>
+ <div id="localReport" hidden>
+  <a id="localSource" target="_blank" rel="noopener noreferrer">Spotify ↗</a>
+  <small id="localTotals"></small>
+  <label><input type="checkbox" id="localMissing"> Missing only</label>
+ </div>
  <div id="localDeck">
   <small id="localCount">No tracks</small>
   <strong id="localNow">Add songs to get started</strong>
@@ -463,8 +483,11 @@
  <div class="actions">
   <button id="localAdd" class="accent">+ Add songs</button>
   <input type="file" hidden multiple id="localFiles" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac,.opus">
+  <button id="localFolder">Add folder</button>
+  <input id="localDirectory" type="file" webkitdirectory multiple hidden>
   <button class="remove" id="localDelete">Delete playlist</button>
  </div>
+ <small id="localHint">Folder imports include subfolders. Only audio copies are saved in this browser.</small>
  <p role="status" id="localStatus"></p>
  <ol id="localTracks" aria-label="Tracks"></ol>
 </dialog>
